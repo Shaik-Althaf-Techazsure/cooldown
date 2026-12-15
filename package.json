@@ -1,0 +1,13 @@
+{
+  "name": "cooldown",
+  "version": "1.2.1",
+  "private": true,
+  "description": "Cooldown: an on-device player-health coach for mobile gamers. iQOO Builders Cup, Healthtech track.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1",
+    "test": "node --test tests/engine.test.mjs tests/body.test.mjs",
+    "icons": "python3 scripts/make_icons.py"
+  },
+  "license": "UNLICENSED"
+}

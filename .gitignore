@@ -1,0 +1,19 @@
+# dependencies and local tooling
+node_modules/
+.claude/
+.vscode/
+.idea/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+*.swp
+
+# local deploy tools
+.netlify/
+.vercel/
+.wrangler/
+
+# logs and scratch
+*.log
+tmp/

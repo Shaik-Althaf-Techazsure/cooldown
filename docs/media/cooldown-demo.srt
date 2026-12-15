@@ -1,0 +1,267 @@
+1
+00:00:01,400 --> 00:00:04,705
+India has about 555 million gamers,
+
+2
+00:00:04,725 --> 00:00:06,675
+and most of them play on a phone,
+
+3
+00:00:06,695 --> 00:00:09,377
+for hours, often late into the night.
+
+4
+00:00:09,699 --> 00:00:12,155
+Your phone tracks its own battery to the last
+
+5
+00:00:12,175 --> 00:00:13,229
+percent.
+
+6
+00:00:13,543 --> 00:00:15,588
+Nobody tracks the player.
+
+7
+00:00:17,020 --> 00:00:19,028
+Long sessions bring eye strain,
+
+8
+00:00:19,048 --> 00:00:20,266
+a bent text neck,
+
+9
+00:00:20,286 --> 00:00:22,012
+the screen held too close,
+
+10
+00:00:22,032 --> 00:00:24,490
+and reactions that slowly fade.
+
+11
+00:00:24,788 --> 00:00:28,024
+Screen-time limits only count minutes and nag.
+
+12
+00:00:28,338 --> 00:00:31,433
+They never see how the player is actually doing.
+
+13
+00:00:32,880 --> 00:00:34,086
+Meet Cooldown:
+
+14
+00:00:34,106 --> 00:00:36,268
+an on-device AI health coach,
+
+15
+00:00:36,288 --> 00:00:39,123
+built to live inside iQOO Game Mode.
+
+16
+00:00:39,434 --> 00:00:41,371
+It gives you a battery of your own,
+
+17
+00:00:41,391 --> 00:00:43,342
+right next to the phone's.
+
+18
+00:00:44,750 --> 00:00:48,822
+First, a fifteen-second calibration learns your relaxed blink rate
+
+19
+00:00:48,842 --> 00:00:50,485
+and upright pose.
+
+20
+00:00:50,809 --> 00:00:52,428
+Then, while you play,
+
+21
+00:00:52,448 --> 00:00:54,833
+the front camera tracks five signals:
+
+22
+00:00:54,853 --> 00:00:57,109
+blinks, eyes closed, distance,
+
+23
+00:00:57,129 --> 00:00:59,610
+neck angle and reaction speed.
+
+24
+00:00:59,924 --> 00:01:02,476
+Strain drains your battery faster.
+
+25
+00:01:03,890 --> 00:01:05,037
+When a match ends,
+
+26
+00:01:05,057 --> 00:01:06,700
+never in the middle of one,
+
+27
+00:01:06,720 --> 00:01:08,942
+Cooldown calls a short break.
+
+28
+00:01:09,265 --> 00:01:11,603
+Look far away, reset your neck,
+
+29
+00:01:11,623 --> 00:01:13,007
+blink slowly.
+
+30
+00:01:13,321 --> 00:01:15,270
+The camera confirms each step,
+
+31
+00:01:15,290 --> 00:01:17,335
+and your battery recharges.
+
+32
+00:01:18,760 --> 00:01:21,429
+Then the coach explains your session in English,
+
+33
+00:01:21,449 --> 00:01:24,921
+Hindi or Hinglish, and sets your next break.
+
+34
+00:01:25,231 --> 00:01:26,968
+Healthy habits earn XP,
+
+35
+00:01:26,988 --> 00:01:29,741
+levels and badges, not hours played.
+
+36
+00:01:31,180 --> 00:01:32,292
+To keep it fun,
+
+37
+00:01:32,312 --> 00:01:34,721
+the Body tab turns a check-up into seven quick
+
+38
+00:01:34,741 --> 00:01:36,089
+games, for your eyes,
+
+39
+00:01:36,109 --> 00:01:38,790
+ears, hands, brain, neck and lungs,
+
+40
+00:01:38,810 --> 00:01:40,818
+using the screen, speakers,
+
+41
+00:01:40,838 --> 00:01:44,486
+touch, motion sensor, camera and microphone.
+
+42
+00:01:45,910 --> 00:01:47,364
+In about four minutes,
+
+43
+00:01:47,384 --> 00:01:48,850
+you get a Body Report:
+
+44
+00:01:48,870 --> 00:01:50,524
+a score for every part,
+
+45
+00:01:50,544 --> 00:01:52,541
+what it means, one tip each,
+
+46
+00:01:52,561 --> 00:01:55,208
+and how you've changed since last time.
+
+47
+00:01:56,630 --> 00:01:58,946
+Here is the AI inside.
+
+48
+00:01:59,257 --> 00:02:03,140
+A face landmark model tracks 478 points,
+
+49
+00:02:03,160 --> 00:02:06,430
+including both irises, fifteen times a second,
+
+50
+00:02:06,450 --> 00:02:07,835
+all on the phone.
+
+51
+00:02:08,148 --> 00:02:11,208
+Calibration tunes every threshold to you.
+
+52
+00:02:11,521 --> 00:02:13,918
+A governor slows the checks if the game's frame
+
+53
+00:02:13,938 --> 00:02:15,240
+rate drops.
+
+54
+00:02:15,554 --> 00:02:18,376
+And a small on-device language model can turn your
+
+55
+00:02:18,396 --> 00:02:20,712
+numbers into natural coaching.
+
+56
+00:02:22,130 --> 00:02:23,596
+On the iQOO 16,
+
+57
+00:02:23,616 --> 00:02:25,695
+these models move to the NPU,
+
+58
+00:02:25,715 --> 00:02:28,090
+keeping the GPU free for the game.
+
+59
+00:02:28,401 --> 00:02:29,206
+The target:
+
+60
+00:02:29,226 --> 00:02:31,341
+under one percent frame-rate cost,
+
+61
+00:02:31,361 --> 00:02:33,984
+at 165 hertz.
+
+62
+00:02:35,390 --> 00:02:37,363
+No camera frame is ever stored,
+
+63
+00:02:37,383 --> 00:02:39,262
+and nothing leaves the phone.
+
+64
+00:02:39,573 --> 00:02:41,995
+It's pure software, so it can ship as a
+
+65
+00:02:42,015 --> 00:02:43,540
+Game Mode update.
+
+66
+00:02:43,878 --> 00:02:46,253
+iQOO already cools the phone.
+
+67
+00:02:46,566 --> 00:02:48,517
+Cooldown cools the player.

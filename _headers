@@ -1,0 +1,9 @@
+# Security headers for Netlify and Cloudflare Pages (other hosts ignore this file).
+/*
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), accelerometer=(self), gyroscope=(self), ambient-light-sensor=(self)
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+
+/sw.js
+  Cache-Control: no-cache

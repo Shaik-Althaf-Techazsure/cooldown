@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cooldown · player-health coach</title>
+<meta name="description" content="Cooldown watches eye strain, neck angle and focus while you play, and times camera-checked breaks between matches. Everything runs on your phone.">
+<meta name="theme-color" content="#0e1a24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Rubik:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="splash" class="splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="72" height="72"></div>
+
+<div class="app">
+  <header class="appbar">
+    <a href="#/home" class="brand" aria-label="Cooldown home"><img src="icons/icon-192.png" alt="" width="28" height="28"><span>Cooldown</span></a>
+    <span id="simBadge" class="badge rounded-pill text-bg-warning" title="Simulated signals: no camera in use" hidden>Simulated</span>
+    <button type="button" class="chip-privacy" data-action="privacy"><i class="bi bi-shield-lock" aria-hidden="true"></i> On-device</button>
+  </header>
+
+  <main id="main">
+
+    <!-- Onboarding -->
+    <section class="screen" data-screen="welcome" aria-label="Welcome">
+      <div class="welcome-step" data-step="1">
+        <div class="hero-mark" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="50" fill="none" stroke="#3ccfe0" stroke-width="10"/><circle cx="60" cy="60" r="30" fill="none" stroke="#3ccfe0" stroke-width="6" opacity=".55"/><circle cx="60" cy="60" r="11" fill="#ff7a50"/></svg>
+        </div>
+        <h1 class="display-title text-center">Cooldown</h1>
+        <p class="lead text-center text-secondary">iQOO cools the phone.<br>Cooldown cools the player.</p>
+        <ul class="feature-list list-unstyled">
+          <li><i class="bi bi-eye" aria-hidden="true"></i><div><b>Watches while you play</b><span>Blinks, distance from the screen, neck angle and reaction time.</span></div></li>
+          <li><i class="bi bi-hourglass-split" aria-hidden="true"></i><div><b>Breaks between matches</b><span>Never mid-match. The camera checks each step.</span></div></li>
+          <li><i class="bi bi-battery-charging" aria-hidden="true"></i><div><b>A battery for you, not just the phone</b><span>It drains when you strain and recharges when you rest. Earn XP and badges for healthy play.</span></div></li>
+          <li><i class="bi bi-chat-square-text" aria-hidden="true"></i><div><b>A coach in your language</b><span>Session reports in English, हिन्दी or Hinglish.</span></div></li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-lg w-100" data-action="welcomeNext">Get started</button>
+      </div>
+
+      <div class="welcome-step" data-step="2" hidden>
+        <div class="icon-badge" aria-hidden="true"><i class="bi bi-shield-lock"></i></div>
+        <h1 class="h2 text-center">Everything stays on this phone</h1>
+        <ul class="check-list list-unstyled">
+          <li><i class="bi bi-camera-video-off" aria-hidden="true"></i><span>Camera frames are read in memory and dropped. <b>No photo or video is ever stored or sent.</b></span></li>
+          <li><i class="bi bi-lock" aria-hidden="true"></i><span>Only numbers are saved, such as blinks a minute, and they are encrypted on the phone.</span></li>
+          <li><i class="bi bi-cloud-slash" aria-hidden="true"></i><span>No account and no cloud. After the first load, Cooldown works offline.</span></li>
+          <li><i class="bi bi-trash3" aria-hidden="true"></i><span>Delete everything at any time in Settings.</span></li>
+          <li><i class="bi bi-heart-pulse" aria-hidden="true"></i><span>Cooldown is a wellness coach, not a medical device. It doesn't diagnose anything.</span></li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-lg w-100" data-action="welcomeNext">I understand</button>
+      </div>
+
+      <div class="welcome-step" data-step="3" hidden>
+        <div class="icon-badge" aria-hidden="true"><i class="bi bi-person-circle"></i></div>
+        <h1 class="h2 text-center">Set up your coach</h1>
+        <div class="mb-3">
+          <label for="wName" class="form-label">Your name (optional)</label>
+          <input id="wName" class="form-control form-control-lg" autocomplete="nickname" maxlength="30" placeholder="Player">
+        </div>
+        <div class="mb-4">
+          <label for="wLang" class="form-label">Coach language</label>
+          <select id="wLang" class="form-select form-select-lg">
+            <option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="hinglish">Hinglish</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg w-100" data-action="welcomeAllow"><i class="bi bi-camera" aria-hidden="true"></i> Allow the front camera</button>
+        <button type="button" class="btn btn-link w-100 mt-2 text-secondary" data-action="welcomeSim">Try without a camera (simulated signals)</button>
+        <p id="wStatus" class="small text-center mt-2" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Calibration -->
+    <section class="screen" data-screen="calibrate" aria-label="Calibrate">
+      <h1 class="h3 mb-1">Calibrate</h1>
+      <p class="text-secondary small mb-3">Cooldown learns your upright pose and relaxed blink rate, so every reading is compared with you.</p>
+      <div class="cam-frame"><canvas id="calCanvas" aria-label="Front camera preview with face outline"></canvas><span id="calFace" class="cam-status">Looking for your face…</span></div>
+      <div class="row g-2 mt-2 text-center small" id="calReadout">
+        <div class="col-3"><div class="mini-stat"><b id="calDist">–</b><span>cm</span></div></div>
+        <div class="col-3"><div class="mini-stat"><b id="calPitch">–</b><span>head °</span></div></div>
+        <div class="col-3"><div class="mini-stat"><b id="calTilt">–</b><span>phone °</span></div></div>
+        <div class="col-3"><div class="mini-stat"><b id="calFps">–</b><span>fps</span></div></div>
+      </div>
+      <p id="calStatus" class="small mt-2" role="status"></p>
+
+      <div class="card mt-2" data-cal="1">
+        <div class="card-body">
+          <h2 class="h6"><span class="step-dot">1</span> Your upright pose</h2>
+          <p class="small text-secondary">Sit as you normally do. Hold the phone upright at eye level and look at the screen for 15 seconds. Blink normally.</p>
+          <div class="progress mb-3" role="progressbar" aria-label="Calibration progress" aria-valuemin="0" aria-valuemax="100"><div id="calProg" class="progress-bar" style="width:0%"></div></div>
+          <button type="button" class="btn btn-primary w-100" data-action="calStart">Start 15 seconds</button>
+          <button type="button" class="btn btn-link w-100 text-secondary mt-1" data-action="calSkip">Skip for now</button>
+        </div>
+      </div>
+      <div class="card mt-2" data-cal="2" hidden>
+        <div class="card-body">
+          <h2 class="h6"><span class="step-dot">2</span> Distance (optional)</h2>
+          <p class="small text-secondary">Hold the phone about 30 cm from your eyes, roughly the long side of an A4 sheet, then tap Set. This makes distance readings more accurate on your phone.</p>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary flex-fill" data-action="calDistance">Set 30 cm</button>
+            <button type="button" class="btn btn-outline-secondary flex-fill" data-action="calSkipDistance">Skip</button>
+          </div>
+        </div>
+      </div>
+      <div class="card mt-2" data-cal="3" hidden>
+        <div class="card-body text-center">
+          <i class="bi bi-check-circle-fill fs-1 text-info" aria-hidden="true"></i>
+          <h2 class="h5 mt-2">Calibrated</h2>
+          <p class="small text-secondary" id="calSummary"></p>
+          <button type="button" class="btn btn-primary w-100" data-action="calFinish">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Home -->
+    <section class="screen" data-screen="home" aria-label="Home">
+      <div class="greet d-flex align-items-center gap-3">
+        <div class="flex-fill">
+          <p class="text-secondary small mb-0" id="homeDate"></p>
+          <h1 class="h3 mb-0" id="homeHello">Hello</h1>
+        </div>
+        <a href="#/me" class="level-chip" id="homeLevel" aria-label="Your level"></a>
+      </div>
+
+      <div class="card hero-bat" id="homeBatCard">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="eyebrow">Player battery</div>
+              <div class="bat-big"><span id="homeBatPct">–</span><small>%</small></div>
+              <div class="fw-semibold" id="homeBatLabel"></div>
+            </div>
+            <div class="bat-gauge" id="homeBat"></div>
+          </div>
+          <div class="vs-row">
+            <div><i class="bi bi-phone" aria-hidden="true"></i> Phone <b id="homePhoneBat">–</b></div>
+            <div><i class="bi bi-person" aria-hidden="true"></i> You <b id="homeYouBat">–</b></div>
+          </div>
+          <p class="small text-secondary mb-0 mt-2" id="homeBatTip"></p>
+        </div>
+      </div>
+
+      <div class="row g-2 mt-1">
+        <div class="col-6">
+          <a href="#/test" class="card card-link h-100 mini-card">
+            <div class="card-body d-flex align-items-center gap-2">
+              <div id="homeRing"></div>
+              <div class="min-w-0"><div class="eyebrow">Readiness</div><div class="fw-semibold small" id="homeReadyText"></div><div class="tiny text-secondary" id="homeReadySub"></div></div>
+            </div>
+          </a>
+        </div>
+        <div class="col-6">
+          <a href="#/me" class="card card-link h-100 mini-card">
+            <div class="card-body d-flex align-items-center gap-2">
+              <div class="streak-flame" id="homeFlame"><i class="bi bi-fire" aria-hidden="true"></i></div>
+              <div class="min-w-0"><div class="eyebrow">Streak</div><div class="fw-semibold small" id="homeStreak"></div><div class="tiny text-secondary" id="homeStreakSub"></div></div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <a href="#/play" class="btn btn-primary btn-lg w-100 play-cta"><i class="bi bi-controller" aria-hidden="true"></i> Start playing<small>Aim trainer · camera-checked breaks</small></a>
+
+      <a href="#/body" class="card card-link body-home mt-2" id="homeBody">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="home-radar" id="homeBodyRadar"></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">Body Check</div><div class="fw-semibold" id="homeBodyText"></div><div class="small text-secondary" id="homeBodySub"></div></div>
+          <i class="bi bi-chevron-right text-secondary" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <div class="d-flex justify-content-between align-items-baseline">
+        <h2 class="section-title">Badges <span class="text-secondary" id="homeBadgeCount"></span></h2>
+        <a href="#/me" class="small">See all</a>
+      </div>
+      <div class="badge-strip" id="homeBadges"></div>
+
+      <h2 class="section-title">Last session</h2>
+      <div class="row g-2" id="homeStats"></div>
+      <div id="homeLast"></div>
+      <div class="card mt-2" id="homeBest" hidden>
+        <div class="card-body d-flex gap-3 align-items-center">
+          <i class="bi bi-clock-history fs-3 text-info" aria-hidden="true"></i>
+          <div><div class="eyebrow">Your best hours to play</div><div class="fw-semibold" id="homeBestText"></div></div>
+        </div>
+      </div>
+      <p class="privacy-line"><i class="bi bi-shield-check" aria-hidden="true"></i> On-device · 0 camera frames stored · numbers encrypted</p>
+    </section>
+
+    <!-- Me: level, XP, badges, and the way into settings -->
+    <section class="screen" data-screen="me" aria-label="Me">
+      <div class="card me-card">
+        <div class="card-body text-center">
+          <div class="avatar-wrap" id="meAvatar"></div>
+          <h1 class="h3 mb-0 mt-2" id="meName"></h1>
+          <div class="text-info fw-semibold" id="meLevelName"></div>
+          <div class="xp-bar mt-3" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" id="meXpWrap"><div id="meXpBar"></div></div>
+          <div class="small text-secondary mt-1" id="meXpText"></div>
+        </div>
+      </div>
+      <div class="row g-2 mt-1" id="meTotals"></div>
+      <div class="d-flex justify-content-between align-items-baseline">
+        <h2 class="section-title">Badges</h2>
+        <span class="small text-secondary" id="meBadgeCount"></span>
+      </div>
+      <div class="badge-grid" id="meBadges"></div>
+      <h2 class="section-title">How you earn XP</h2>
+      <div class="card"><ul class="list-group list-group-flush small" id="meXpRules"></ul></div>
+      <h2 class="section-title">More</h2>
+      <div class="list-group">
+        <a href="#/settings" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-gear text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Settings</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <a href="#/calibrate" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-bullseye text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Calibrate again</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <a href="#/proof" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-speedometer2 text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Frame-rate test</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <a href="#/family" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-people text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Family mode</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-3" data-action="privacy"><i class="bi bi-shield-lock text-info fs-5" aria-hidden="true"></i><span class="flex-fill text-start">Privacy</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </section>
+
+    <!-- Play launcher -->
+    <section class="screen" data-screen="play" aria-label="Play">
+      <h1 class="h3">Play</h1>
+      <div class="card">
+        <ul class="list-group list-group-flush" id="playChecks"></ul>
+      </div>
+      <div class="card mt-2">
+        <div class="card-body">
+          <div class="form-label">Match length</div>
+          <div class="btn-group w-100" role="group" aria-label="Match length">
+            <input type="radio" class="btn-check" name="matchSeconds" id="ml30" value="30" data-setting="matchSeconds"><label class="btn btn-outline-info" for="ml30">30 s</label>
+            <input type="radio" class="btn-check" name="matchSeconds" id="ml60" value="60" data-setting="matchSeconds"><label class="btn btn-outline-info" for="ml60">60 s</label>
+            <input type="radio" class="btn-check" name="matchSeconds" id="ml90" value="90" data-setting="matchSeconds"><label class="btn btn-outline-info" for="ml90">90 s</label>
+            <input type="radio" class="btn-check" name="matchSeconds" id="ml120" value="120" data-setting="matchSeconds"><label class="btn btn-outline-info" for="ml120">2 min</label>
+          </div>
+          <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="pLive" data-setting="livePanel">
+            <label class="form-check-label" for="pLive">Show live readings while playing</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="pCam" data-setting="showCamera">
+            <label class="form-check-label" for="pCam">Show the camera preview</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="pAuto" data-setting="autoCooldown">
+            <label class="form-check-label" for="pAuto">Offer a cooldown when signals drop</label>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-info d-flex gap-2 align-items-start small mt-2 mb-2"><i class="bi bi-phone-landscape fs-5" aria-hidden="true"></i><span>Turn your phone sideways and hold it the way you normally play. Breaks come only between matches.</span></div>
+      <button type="button" class="btn btn-primary btn-lg w-100" data-action="startSession"><i class="bi bi-play-fill" aria-hidden="true"></i> Start session</button>
+      <p id="playStatus" class="small mt-2" role="status"></p>
+    </section>
+
+    <!-- Readiness test -->
+    <section class="screen" data-screen="test" aria-label="Readiness test">
+      <a href="#/body" class="small d-inline-block mb-2"><i class="bi bi-chevron-left" aria-hidden="true"></i> Body</a>
+      <h1 class="h3">Readiness</h1>
+      <p class="text-secondary small">Tap as fast as you can each time the counter starts. Built on the reaction test sleep researchers use (PVT). A wellness hint, not a diagnosis.</p>
+      <div class="card">
+        <div class="card-body">
+          <div class="btn-group w-100" role="group" aria-label="Test length">
+            <input type="radio" class="btn-check" name="pvtLen" id="pvt60" value="60" checked><label class="btn btn-outline-info" for="pvt60">Quick · 60 s</label>
+            <input type="radio" class="btn-check" name="pvtLen" id="pvt180" value="180"><label class="btn btn-outline-info" for="pvt180">Full · 3 min (PVT-B)</label>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg w-100 mt-3" data-action="pvtStart"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Start test</button>
+        </div>
+      </div>
+      <div id="testResult" class="mt-2"></div>
+      <h2 class="section-title">History</h2>
+      <div id="testHistory" class="list-group"></div>
+    </section>
+
+    <!-- Body: organ games, the Body Check and its reports -->
+    <section class="screen" data-screen="body" aria-label="Body">
+      <div class="d-flex align-items-baseline justify-content-between">
+        <h1 class="h3 mb-0">Body</h1>
+        <span class="small text-secondary">Check-ins, not a diagnosis</span>
+      </div>
+      <div class="card body-hub mt-2">
+        <div class="card-body">
+          <div class="radar-wrap" id="bodyRadar"></div>
+          <div class="text-center" id="bodyScoreWrap">
+            <div class="eyebrow">Body score</div>
+            <div class="body-score" id="bodyScore">–</div>
+            <div class="fw-semibold" id="bodyLabel"></div>
+            <div class="small text-secondary" id="bodySub"></div>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg w-100 play-cta body-cta" data-action="bodyCheck"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> Start Body Check<small>6 body parts · 7 games · about 4 minutes</small></button>
+          <a href="#/body" class="d-block text-center small mt-2" id="bodyLastLink" hidden>Open the last report <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </div>
+      </div>
+      <div class="mt-2" id="bodyDaily"></div>
+      <h2 class="section-title">Games</h2>
+      <div class="game-grid" id="bodyGames"></div>
+      <h2 class="section-title">Body score over time</h2>
+      <div class="card"><div class="card-body" id="bodyTrend"></div></div>
+      <h2 class="section-title">Past checks</h2>
+      <div class="list-group" id="bodyHistory"></div>
+      <p class="privacy-line"><i class="bi bi-shield-check" aria-hidden="true"></i> On-device · no sound or video kept · a fitness check-in, not a medical test</p>
+    </section>
+
+    <section class="screen" data-screen="bodyreport" aria-label="Body report">
+      <div id="bodyReportBody"></div>
+    </section>
+
+    <!-- Reports -->
+    <section class="screen" data-screen="reports" aria-label="Reports">
+      <h1 class="h3">Reports</h1>
+      <div id="weekly"></div>
+      <h2 class="section-title">Sessions</h2>
+      <div id="sessionList" class="d-grid gap-2"></div>
+    </section>
+
+    <!-- One report -->
+    <section class="screen" data-screen="report" aria-label="Session report">
+      <a href="#/reports" class="back-link"><i class="bi bi-chevron-left" aria-hidden="true"></i> Reports</a>
+      <div id="reportBody"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="screen" data-screen="settings" aria-label="Settings">
+      <a href="#/me" class="back-link"><i class="bi bi-chevron-left" aria-hidden="true"></i> Me</a>
+      <h1 class="h3">Settings</h1>
+
+      <h2 class="section-title">Coach</h2>
+      <div class="card"><div class="card-body">
+        <label for="sName" class="form-label">Name</label>
+        <input id="sName" class="form-control mb-3" maxlength="30" data-profile="name">
+        <label for="sLang" class="form-label">Coach language</label>
+        <select id="sLang" class="form-select mb-3" data-setting="lang">
+          <option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="hinglish">Hinglish</option>
+        </select>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="sVoice" data-setting="voice"><label class="form-check-label" for="sVoice">Voice guidance during breaks</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="sHaptic" data-setting="haptics"><label class="form-check-label" for="sHaptic">Vibration nudges</label></div>
+        <button type="button" class="btn btn-sm btn-outline-info mt-2" data-action="testVoice"><i class="bi bi-volume-up" aria-hidden="true"></i> Test the voice</button>
+      </div></div>
+
+      <h2 class="section-title">Breaks</h2>
+      <div class="card"><div class="card-body">
+        <label for="sBreak" class="form-label">Cooldown length</label>
+        <select id="sBreak" class="form-select mb-2" data-setting="breakLength">
+          <option value="full">Full, about 1 minute</option>
+          <option value="short">Short, about 30 seconds</option>
+        </select>
+        <p class="small text-secondary mb-2">Full: a 20-second far look, 5 neck resets and 10 slow blinks. Short halves it, which suits stage demos.</p>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="sAuto" data-setting="autoCooldown"><label class="form-check-label" for="sAuto">Offer a cooldown when signals drop</label></div>
+      </div></div>
+
+      <h2 class="section-title">Camera</h2>
+      <div class="card"><div class="card-body">
+        <label for="sFps" class="form-label d-flex justify-content-between"><span>Checks per second</span><b id="sFpsVal"></b></label>
+        <input type="range" class="form-range" id="sFps" min="5" max="30" step="1" data-setting="targetDetectFps">
+        <p class="small text-secondary">Blink counting needs about 15 a second. A governor lowers this automatically if the game's frame rate drops.</p>
+        <a href="#/calibrate" class="btn btn-sm btn-outline-info"><i class="bi bi-bullseye" aria-hidden="true"></i> Calibrate again</a>
+        <a href="#/proof" class="btn btn-sm btn-outline-info"><i class="bi bi-speedometer2" aria-hidden="true"></i> Frame-rate test</a>
+      </div></div>
+
+      <h2 class="section-title">Limits</h2>
+      <div class="card"><div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small" for="tDist">Min distance (cm)</label><input type="number" class="form-control" id="tDist" min="15" max="60" data-setting="thresholds.minDistanceCm"></div>
+          <div class="col-6"><label class="form-label small" for="tNeck">Max neck angle (°)</label><input type="number" class="form-control" id="tNeck" min="10" max="60" data-setting="thresholds.neckDeg"></div>
+          <div class="col-6"><label class="form-label small" for="tBlink">Min blinks a minute</label><input type="number" class="form-control" id="tBlink" min="3" max="20" data-setting="thresholds.blinkMin"></div>
+          <div class="col-6"><label class="form-label small" for="tRt">Reaction slowdown (%)</label><input type="number" class="form-control" id="tRt" min="3" max="40" data-setting="thresholds.rtDriftPct"></div>
+          <div class="col-6"><label class="form-label small" for="tSess">Long session (min)</label><input type="number" class="form-control" id="tSess" min="5" max="240" data-setting="thresholds.sessionMin"></div>
+        </div>
+        <p class="small text-secondary mt-2 mb-0">These are wellness defaults, not medical limits.</p>
+      </div></div>
+
+      <h2 class="section-title">Family</h2>
+      <a href="#/family" class="card card-link"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-people fs-3 text-info" aria-hidden="true"></i><div class="flex-fill"><b>Family mode</b><div class="small text-secondary" id="sFamilyState">Off</div></div><i class="bi bi-chevron-right" aria-hidden="true"></i></div></a>
+
+      <h2 class="section-title">On-device AI coach (beta)</h2>
+      <div class="card"><div class="card-body">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="sAi" data-setting="aiCoach"><label class="form-check-label" for="sAi">Let a small language model rewrite reports on this phone</label></div>
+        <select class="form-select mt-2" id="sAiModel" data-setting="aiModel" aria-label="Language model"></select>
+        <p class="small text-secondary mt-2 mb-2" id="sAiNote"></p>
+        <button type="button" class="btn btn-sm btn-outline-info" data-action="aiDownload"><i class="bi bi-download" aria-hidden="true"></i> Download the model now</button>
+        <div class="progress mt-2" id="aiProg" hidden role="progressbar" aria-label="Model download"><div class="progress-bar" style="width:0%"></div></div>
+        <p class="small mt-1 mb-0" id="aiProgText" role="status"></p>
+      </div></div>
+
+      <h2 class="section-title">Demo</h2>
+      <div class="card"><div class="card-body">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="sSim" data-setting="simulate"><label class="form-check-label" for="sSim">Use simulated signals instead of the camera</label></div>
+        <p class="small text-secondary mb-0">For testing without a camera. Every screen says "Simulated signals" while this is on.</p>
+      </div></div>
+
+      <h2 class="section-title">Your data</h2>
+      <div class="card"><div class="card-body d-grid gap-2">
+        <button type="button" class="btn btn-outline-info" data-action="exportData"><i class="bi bi-filetype-json" aria-hidden="true"></i> Export my numbers (JSON)</button>
+        <button type="button" class="btn btn-outline-danger" data-action="deleteAll"><i class="bi bi-trash3" aria-hidden="true"></i> Delete everything</button>
+        <p class="small text-secondary mb-0" id="sStorage"></p>
+      </div></div>
+
+      <p class="text-center small text-secondary mt-4 mb-1" id="sVersion"></p>
+      <p class="text-center small text-secondary">A wellness coach, not a medical device. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="privacy">Privacy</button></p>
+    </section>
+
+    <!-- Family mode -->
+    <section class="screen" data-screen="family" aria-label="Family mode">
+      <a href="#/settings" class="back-link"><i class="bi bi-chevron-left" aria-hidden="true"></i> Settings</a>
+      <h1 class="h3">Family mode</h1>
+      <p class="text-secondary small">Gentle limits for a younger player. Nothing is shared unless the player agrees each time.</p>
+      <div id="familyLocked" class="card" hidden><div class="card-body">
+        <label for="fPinIn" class="form-label">Enter the family PIN</label>
+        <div class="d-flex gap-2"><input id="fPinIn" class="form-control" inputmode="numeric" maxlength="6" autocomplete="off"><button type="button" class="btn btn-primary text-nowrap" data-action="familyUnlock">Unlock</button></div>
+      </div></div>
+      <div id="familyForm">
+        <div class="card"><div class="card-body">
+          <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="fOn" data-setting="family.enabled"><label class="form-check-label" for="fOn">Family mode on</label></div>
+          <label class="form-label" for="fName">Player's name</label>
+          <input class="form-control mb-3" id="fName" maxlength="30" data-setting="family.childName">
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label small" for="fDist">Min distance (cm)</label><input type="number" class="form-control" id="fDist" min="20" max="60" data-setting="family.minDistanceCm"></div>
+            <div class="col-6"><label class="form-label small" for="fMax">Max session (min)</label><input type="number" class="form-control" id="fMax" min="5" max="180" data-setting="family.maxSessionMin"></div>
+            <div class="col-12"><label class="form-label small" for="fEvery">Cooldown at least every … matches</label><input type="number" class="form-control" id="fEvery" min="1" max="10" data-setting="family.forceEvery"></div>
+          </div>
+        </div></div>
+        <div class="card mt-2"><div class="card-body">
+          <label class="form-label" for="fPin">Family PIN (4 to 6 digits)</label>
+          <div class="d-flex gap-2"><input id="fPin" class="form-control" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Set or change"><button type="button" class="btn btn-outline-info text-nowrap" data-action="familyPin">Save PIN</button></div>
+          <p class="small text-secondary mt-2 mb-0">The PIN protects these limits. Only a hash of it is stored.</p>
+        </div></div>
+        <div class="card mt-2"><div class="card-body">
+          <h2 class="h6">Weekly healthy-gaming card</h2>
+          <p class="small text-secondary">From Reports, the player can share a card of the week's numbers. It is shared only when the player confirms, and it never includes photos or video.</p>
+          <a href="#/reports" class="btn btn-sm btn-outline-info">Open Reports</a>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- Frame-rate proof -->
+    <section class="screen" data-screen="proof" aria-label="Frame-rate test">
+      <a href="#/settings" class="back-link"><i class="bi bi-chevron-left" aria-hidden="true"></i> Settings</a>
+      <h1 class="h3">Frame-rate test</h1>
+      <p class="text-secondary small">Runs the game by itself for 10 seconds with the camera off, then 10 seconds with Cooldown watching, and compares the frame rate. This is the number HackTracker cares about.</p>
+      <button type="button" class="btn btn-primary btn-lg w-100" data-action="runProof"><i class="bi bi-speedometer2" aria-hidden="true"></i> Run the 20-second test</button>
+      <p id="proofStatus" class="small mt-2" role="status"></p>
+      <div id="proofResult"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="#/home" data-tab="home"><i class="bi bi-house" aria-hidden="true"></i><span>Home</span></a>
+    <a href="#/play" data-tab="play"><i class="bi bi-controller" aria-hidden="true"></i><span>Play</span></a>
+    <a href="#/body" data-tab="body"><i class="bi bi-heart-pulse" aria-hidden="true"></i><span>Body</span></a>
+    <a href="#/reports" data-tab="reports"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Reports</span></a>
+    <a href="#/me" data-tab="me"><i class="bi bi-person-circle" aria-hidden="true"></i><span>Me</span></a>
+  </nav>
+</div>
+
+<!-- Game view -->
+<div id="playView" class="playview" hidden>
+  <canvas id="gameCanvas" aria-label="Aim trainer: tap each target as fast as you can"></canvas>
+  <div class="hud">
+    <button type="button" class="hud-btn" data-action="exitPlay" aria-label="End session"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="hud-pill"><i class="bi bi-stopwatch" aria-hidden="true"></i><span id="hudTime">–</span></div>
+    <div class="hud-pill"><i class="bi bi-bullseye" aria-hidden="true"></i><span id="hudHits">0</span></div>
+    <div class="hud-pill hud-rt"><i class="bi bi-lightning" aria-hidden="true"></i><span id="hudRt">–</span></div>
+    <div class="hud-pill hud-fps"><span id="hudFps">– fps</span></div>
+    <div class="hud-pill hud-bat" id="hudBatPill" title="Player battery"><span class="mini-bat" aria-hidden="true"><span id="hudBatFill"></span></span><span id="hudBat">–</span></div>
+    <div class="hud-spacer"></div>
+    <div class="hud-cd" id="hudChip"><b>Cooldown</b> <span id="hudChipText">watching</span></div>
+  </div>
+  <div class="live-panel" id="livePanel" aria-live="off">
+    <div class="lp-head"><span>Live · on this phone</span><span class="badge text-bg-warning" id="lpSim" hidden>Simulated</span></div>
+    <div class="lp-grid">
+      <div><b id="lpBlink">–</b><span>blinks/min</span></div>
+      <div><b id="lpDist">–</b><span>cm away</span></div>
+      <div><b id="lpNeck">–</b><span>neck °</span></div>
+      <div><b id="lpRt">–</b><span>reaction</span></div>
+      <div><b id="lpClose">–</b><span>eyes closed</span></div>
+      <div><b id="lpLight">–</b><span>room light</span></div>
+      <div><b id="lpDet">–</b><span>checks/s</span></div>
+      <div><b>0</b><span>frames stored</span></div>
+    </div>
+  </div>
+  <canvas id="camThumb" class="cam-thumb" aria-label="Camera preview"></canvas>
+  <div class="bench-label" id="benchLabel" hidden></div>
+  <div class="rotate-hint" id="rotateHint" hidden>
+    <i class="bi bi-phone-landscape" aria-hidden="true"></i>
+    <p>Turn your phone sideways for the best game.</p>
+    <button type="button" class="btn btn-outline-light btn-sm" data-action="dismissRotate">Play in portrait</button>
+  </div>
+</div>
+
+<!-- Cooldown view -->
+<div id="cooldownView" class="fullview" hidden>
+  <div class="cd-wrap">
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="eyebrow">Cooldown</span>
+      <span class="cd-bat" id="cdBatChip" title="Player battery"><span class="mini-bat" aria-hidden="true"><span id="cdBatFill"></span></span><span id="cdBatText">–</span><span class="cd-pop" id="cdPop" aria-live="polite"></span></span>
+      <span class="badge rounded-pill text-bg-secondary" id="cdStep">Step 1 of 3</span>
+    </div>
+    <div id="cdLive">
+      <div class="cd-ring" id="cdRing"></div>
+      <h2 id="cdTitle" class="h3 text-center mb-1"></h2>
+      <p id="cdText" class="text-center text-secondary mb-3"></p>
+      <div class="cd-cam"><canvas id="cdCanvas" aria-label="Camera preview"></canvas><span class="cam-status" id="cdCam">Camera: watching</span></div>
+      <div class="d-grid gap-2 mt-3">
+        <button type="button" class="btn btn-outline-light" data-action="cdSelf" id="cdSelfBtn" disabled>The camera missed it. I did it.</button>
+        <button type="button" class="btn btn-link text-secondary" data-action="cdSkip">Skip this break</button>
+      </div>
+    </div>
+    <div id="cdDone" hidden>
+      <div class="cd-done-bat"><div class="bat-gauge lg" id="cdDoneBat"></div></div>
+      <h2 class="h3 text-center mb-1" id="cdDoneTitle">Cooldown done</h2>
+      <p class="text-center mb-3" id="cdGains"></p>
+      <ul class="list-group mb-3" id="cdDoneList"></ul>
+      <div class="d-grid gap-2">
+        <button type="button" class="btn btn-primary btn-lg" data-action="nextMatch"><i class="bi bi-play-fill" aria-hidden="true"></i> Next match</button>
+        <button type="button" class="btn btn-outline-light" data-action="endSession">End session and see the report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Readiness test view -->
+<div id="pvtView" class="fullview pvt" hidden>
+  <div class="pvt-top"><button type="button" class="hud-btn" data-action="pvtCancel" aria-label="Stop the test"><i class="bi bi-x-lg" aria-hidden="true"></i></button><span id="pvtLeft" class="hud-pill"></span></div>
+  <div id="pvtArea" class="pvt-area" aria-label="Tap here when the counter starts">
+    <div id="pvtCounter" class="pvt-counter" aria-live="off"></div>
+    <div id="pvtHint" class="pvt-hint">Wait for the counter…</div>
+  </div>
+</div>
+
+<!-- Match summary -->
+<!-- Body games -->
+<div id="arcadeView" class="arcade" hidden>
+  <div class="arc-top">
+    <button type="button" class="arc-btn" data-action="arcQuit" aria-label="Quit"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="arc-title"><span class="arc-organ" id="arcOrgan"></span><b id="arcName"></b></div>
+    <div class="arc-hud" id="arcHud"></div>
+    <button type="button" class="arc-btn" data-action="arcSound" id="arcSoundBtn" aria-label="Sound effects on"><i class="bi bi-volume-up-fill" aria-hidden="true"></i></button>
+  </div>
+  <div class="arc-steps" id="arcSteps" hidden></div>
+  <div class="arc-timer"><div id="arcTimer"></div></div>
+  <div class="arc-stage" id="arcStage"></div>
+  <div class="arc-panel" id="arcPanel" hidden></div>
+  <div class="arc-count" id="arcCount" hidden aria-live="assertive"></div>
+</div>
+<canvas id="arcFx" class="arc-fx" aria-hidden="true"></canvas>
+
+<div class="modal fade" id="matchModal" tabindex="-1" aria-labelledby="matchTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h5" id="matchTitle">Match done</h2></div>
+      <div class="modal-body" id="matchBody"></div>
+      <div class="modal-footer d-grid gap-2" id="matchFoot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h5" id="confirmTitle"></h2></div>
+      <div class="modal-body" id="confirmBody"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="confirmCancel">Cancel</button><button type="button" class="btn btn-primary" id="confirmOk">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Badge unlocked / level up -->
+<div class="modal fade" id="celebrateModal" tabindex="-1" aria-labelledby="celebrateTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content celebrate">
+      <div class="modal-body text-center" id="celebrateBody"></div>
+      <div class="modal-footer border-0 pt-0"><button type="button" class="btn btn-primary btn-lg w-100" id="celebrateOk">Nice!</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toast-container position-fixed start-50 translate-middle-x p-3"></div>
+
+<video id="cam" class="cam-hidden" playsinline muted autoplay aria-hidden="true"></video>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
