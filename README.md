@@ -6,8 +6,11 @@
 iQOO Builders Cup 2026 · Healthtech track
 
 [![tests](https://github.com/Shaik-Althaf-Techazsure/cooldown/actions/workflows/test.yml/badge.svg)](https://github.com/Shaik-Althaf-Techazsure/cooldown/actions/workflows/test.yml)
+[![docker](https://github.com/Shaik-Althaf-Techazsure/cooldown/actions/workflows/docker.yml/badge.svg)](https://github.com/Shaik-Althaf-Techazsure/cooldown/actions/workflows/docker.yml)
 
 - **Live app:** https://shaik-althaf-techazsure.github.io/cooldown/ (open it in Chrome on an Android phone and allow the camera)
+- **Android app:** [download Cooldown-1.2.1.apk](https://github.com/Shaik-Althaf-Techazsure/cooldown/releases/download/v1.2.1/Cooldown-1.2.1.apk) (23 MB, Android 8.0+, works offline; [all releases](https://github.com/Shaik-Althaf-Techazsure/cooldown/releases/latest))
+- **On a computer:** `docker run -d --name cooldown -p 8080:8080 ghcr.io/shaik-althaf-techazsure/cooldown`, then open http://localhost:8080 in Chrome
 - **Demo video (2:54):** [watch it in the browser](https://shaik-althaf-techazsure.github.io/cooldown/docs/media/cooldown-demo.mp4), or get the file from [docs/media](docs/media/) with its captions
 
 iQOO already cools the phone. Cooldown cools the player.
@@ -115,7 +118,7 @@ From a clone, `docker compose up -d` does the same.
 
 ### Android app (APK)
 
-Install `Cooldown-1.2.1.apk` on any Android 8.0+ phone, open **Cooldown**, and allow the front camera. It needs no internet. Install steps, permissions and a test checklist are in [android/README.md](android/README.md), along with how to build the APK yourself.
+[Download Cooldown-1.2.1.apk](https://github.com/Shaik-Althaf-Techazsure/cooldown/releases/download/v1.2.1/Cooldown-1.2.1.apk) from the [latest release](https://github.com/Shaik-Althaf-Techazsure/cooldown/releases/latest) and install it on any Android 8.0+ phone. Then open **Cooldown** and allow the front camera. It needs no internet. Install steps, permissions and a test checklist are in [android/README.md](android/README.md), along with how to build the APK yourself.
 
 ### In Chrome on a phone
 

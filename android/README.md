@@ -21,7 +21,7 @@ So it works with **no internet from the very first launch**. The internet is use
 
 ## Install it on a phone
 
-1. Copy `Cooldown-1.2.1.apk` to the phone, or download it there.
+1. Download [Cooldown-1.2.1.apk](https://github.com/Shaik-Althaf-Techazsure/cooldown/releases/download/v1.2.1/Cooldown-1.2.1.apk) on the phone (from the [latest release](https://github.com/Shaik-Althaf-Techazsure/cooldown/releases/latest)), or copy it over from a computer.
 2. Open the file. If Android asks, allow **Install unknown apps** for the app you opened it with (Files or Chrome).
 3. If Play Protect says the developer is unknown, tap **More details → Install anyway**. The APK is signed with the team's own key and is not on the Play Store yet.
 4. Open **Cooldown**, tap **Get started**, then **Allow the front camera**, and choose **While using the app** when Android asks.
