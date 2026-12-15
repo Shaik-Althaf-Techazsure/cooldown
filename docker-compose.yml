@@ -1,0 +1,11 @@
+# From a clone of this repository:
+#   docker compose up -d        then open http://localhost:8080 in Chrome
+#   docker compose down         to stop it
+services:
+  cooldown:
+    build: .
+    image: cooldown:local
+    container_name: cooldown
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

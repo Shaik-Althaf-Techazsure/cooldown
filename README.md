@@ -91,6 +91,28 @@ The camera, microphone, motion-sensor and earphone parts need a real phone. Demo
 
 ## Try it
 
+### On any computer, with Docker (one command)
+
+Install [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows or macOS), then run:
+
+```bash
+docker run -d --name cooldown -p 8080:8080 --restart unless-stopped ghcr.io/shaik-althaf-techazsure/cooldown
+```
+
+Open http://localhost:8080 in Chrome and allow the camera; a laptop webcam works. The image holds the app, its libraries, the fonts and the face model, so after this one download it works with no internet. It runs on Intel/AMD and ARM computers, including Apple Silicon Macs.
+
+To build the image yourself instead, straight from GitHub with no clone:
+
+```bash
+docker build -t cooldown https://github.com/Shaik-Althaf-Techazsure/cooldown.git#main && docker run -d --name cooldown -p 8080:8080 cooldown
+```
+
+From a clone, `docker compose up -d` does the same.
+
+- Stop and remove it with `docker rm -f cooldown`.
+- If port 8080 is taken, use `-p 9090:8080` and open http://localhost:9090.
+- Open it as `localhost` on the same computer. Browsers only allow the camera on `localhost` or `https://`, so an address such as `http://192.168.1.5:8080` opened from another device shows the app but blocks the camera.
+
 ### Android app (APK)
 
 Install `Cooldown-1.2.1.apk` on any Android 8.0+ phone, open **Cooldown**, and allow the front camera. It needs no internet. Install steps, permissions and a test checklist are in [android/README.md](android/README.md), along with how to build the APK yourself.
@@ -137,7 +159,7 @@ Open `http://localhost:8080` in Chrome on the phone. The phone sees your compute
 npm test
 ```
 
-Node 18 or newer. The tests cover the fatigue engine, break and battery rules, readiness scoring, the Body game scores, XP, levels and badges. GitHub Actions runs them, plus a syntax check of every script, on each push.
+Node 18 or newer. The tests cover the fatigue engine, break and battery rules, readiness scoring, the Body game scores, XP, levels and badges. GitHub Actions runs them, plus a syntax check of every script, on each push. It also builds the Docker image, checks that it serves the app with no outside links, and publishes it to `ghcr.io`.
 
 ## Deploy
 
@@ -145,6 +167,7 @@ It is a static site: plain HTML, CSS and JavaScript, with no build step. Every p
 
 | Host | How |
 |---|---|
+| **Docker** | `docker compose up -d`, or the one-line commands in [Try it](#try-it). nginx serves the app, with every library and the face model inside the image (see `Dockerfile`). |
 | **GitHub Pages** | *Settings → Pages → Deploy from a branch → `main` / root*. The `.nojekyll` file makes Pages serve every file as is. |
 | **Netlify** | *Add new site → Deploy manually*, then drag this folder in. The `_headers` file adds security headers. |
 | **Cloudflare Pages** | `npx wrangler pages deploy . --project-name cooldown` from this folder. `_headers` is applied. |
@@ -265,7 +288,11 @@ tests/*.test.mjs        unit tests (npm test)
 scripts/make_icons.py   draws the app icons (npm run icons)
 docs/                   screenshots, the demo video, and how to film it on a phone
 android/                the Android app: native shell (Java), Gradle build, signing (see android/README.md)
-scripts/vendor.sh       copies the CDN libraries, fonts and face model into vendor/ for the APK
+scripts/vendor.sh       copies the CDN libraries, fonts and face model into vendor/ (for the APK and Docker)
+scripts/localize.py     points index.html at vendor/ instead of the CDNs (Docker)
+Dockerfile              the Docker image: bundles everything, served by nginx on port 8080
+docker/nginx.conf       the image's web server: file types, security headers, caching
+docker-compose.yml      docker compose up -d
 ```
 
 ## Credits

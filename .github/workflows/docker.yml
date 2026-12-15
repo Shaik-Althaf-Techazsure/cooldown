@@ -1,0 +1,69 @@
+name: docker
+
+# Builds the Cooldown image and publishes it to GitHub's container registry, so anyone can run it with:
+#   docker run -d --name cooldown -p 8080:8080 ghcr.io/shaik-althaf-techazsure/cooldown
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/shaik-althaf-techazsure/cooldown
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build for this runner and smoke-test it
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: cooldown:ci
+      - name: Check the container serves the app, its libraries and the face model
+        run: |
+          docker run -d --name cooldown -p 8080:8080 cooldown:ci
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          curl -sf http://localhost:8080/ | grep -q 'window.COOLDOWN_VENDOR'
+          curl -sf -o /dev/null http://localhost:8080/vendor/face_landmarker.task
+          curl -sfI http://localhost:8080/vendor/tasks-vision/wasm/vision_wasm_internal.wasm | grep -qi 'content-type: application/wasm'
+          curl -sfI http://localhost:8080/vendor/tasks-vision/vision_bundle.mjs | grep -qi 'content-type: text/javascript'
+          if curl -sf http://localhost:8080/ | grep -qE '(src|href)="https?:'; then echo 'index.html loads from the internet'; exit 1; fi
+          docker rm -f cooldown
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha,format=short
+      - name: Log in to the GitHub container registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build for Intel/AMD and ARM (Apple Silicon) and publish
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

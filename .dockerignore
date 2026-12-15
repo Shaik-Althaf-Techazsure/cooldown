@@ -1,0 +1,14 @@
+# The image only needs the web app and the two scripts that bundle it (see Dockerfile).
+.git
+.github
+android
+docs
+tests
+vendor
+node_modules
+*.md
+_headers
+.nojekyll
+package.json
+docker-compose.yml
+scripts/make_icons.py
