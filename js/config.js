@@ -1,10 +1,17 @@
 // Cooldown configuration: versions, asset locations and default settings.
 export const APP_VERSION = '1.2.1';
 
-// Third-party assets. scripts/vendor.sh copies them into vendor/ for fully offline use.
+// Third-party assets. The Android app bundles copies (made by scripts/vendor.sh) and sets
+// window.COOLDOWN_VENDOR to their folder; the website loads them from these CDNs.
+const VENDOR = globalThis.COOLDOWN_VENDOR;
+// Messages say "this app" or "this browser" depending on where Cooldown runs.
+export const IN_APP = !!globalThis.COOLDOWN_APP;
+export const ALLOW_HINT = IN_APP ? 'Tap Try again and choose Allow, or turn it on in Settings → Apps → Cooldown → Permissions' : 'Allow it in the browser’s site settings';
+export const BROWSER = IN_APP ? 'This phone’s web engine (Android System WebView)' : 'This browser';
+
 export const CDN = {
-  tasksVision: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
-  faceModel: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+  tasksVision: VENDOR ? `${VENDOR}/tasks-vision` : 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17',
+  faceModel: VENDOR ? `${VENDOR}/face_landmarker.task` : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
   webllm: 'https://esm.run/@mlc-ai/web-llm@0.2',
 };
 

@@ -17,3 +17,15 @@ Thumbs.db
 # logs and scratch
 *.log
 tmp/
+
+# third-party files copied by scripts/vendor.sh (about 23 MB)
+vendor/
+
+# Android build output and signing keys
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore

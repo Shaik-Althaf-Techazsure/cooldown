@@ -43,7 +43,13 @@ export function drawVisionHud(ctx, W, H, box, s, { warnNear = 30, blinkHi = 0.5,
   const lw = Math.max(1.5, W / 200);
   const now = performance.now();
   if (!box) {
-    if (!small) tag(ctx, W / 2 - 70, H - H * 0.1, 'Looking for a face…', { color: HOT, size: Math.round(W / 34) });
+    // At the top, so it never covers the screen's own status chip at the bottom left.
+    if (!small) {
+      const size = Math.round(W / 34);
+      ctx.font = `600 ${size}px Rubik, system-ui, sans-serif`;
+      const w = ctx.measureText('Looking for a face…').width + size * 0.9;
+      tag(ctx, (W - w) / 2, size * 1.6, 'Looking for a face…', { color: HOT, size });
+    }
     return;
   }
   const pad = box.w * 0.12;

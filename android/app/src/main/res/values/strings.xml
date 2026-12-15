@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cooldown</string>
+    <string name="back_during_break">Finish the break, or tap “Skip this break”.</string>
+    <string name="camera_blocked_title">Camera is turned off for Cooldown</string>
+    <string name="camera_blocked_body">Cooldown needs the front camera to see blinks, distance and neck angle. Frames stay in memory and are never saved. Turn the camera on in Settings → Permissions.</string>
+    <string name="mic_blocked_title">Microphone is turned off for Cooldown</string>
+    <string name="mic_blocked_body">Breath Balloon listens to how long you can hold an “aaah”. Nothing is recorded. Turn the microphone on in Settings → Permissions.</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="not_now">Not now</string>
+    <string name="no_browser">No browser found to open this link.</string>
+    <string name="no_voice">This phone has no text-to-speech voice. Install one in Settings → Accessibility → Text-to-speech.</string>
+    <string name="share_failed">Could not open the share sheet.</string>
+    <string name="saved_to">Saved to %1$s</string>
+    <string name="save_failed">Could not save the file.</string>
+</resources>

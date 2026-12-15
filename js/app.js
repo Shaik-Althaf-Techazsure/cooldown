@@ -1,5 +1,5 @@
 // Cooldown: routing, screens, the play session, cooldowns, readiness, reports and settings.
-import { APP_VERSION, DEFAULT_SETTINGS, DEFAULT_PROFILE, AI_MODELS } from './config.js';
+import { APP_VERSION, DEFAULT_SETTINGS, DEFAULT_PROFILE, AI_MODELS, IN_APP, ALLOW_HINT, BROWSER } from './config.js';
 import { store, sha256 } from './store.js';
 import { Sensors, haptics, keepAwake, batteryLevel, enterGameMode, leaveGameMode } from './sensors.js';
 import { $, $$, esc, fmt, fmtClock, fmtDate, uid, ring, progressRing, spark, Modal, toast, confirmDialog, sizeCanvas, setBattery, countUp, confetti } from './ui.js';
@@ -10,7 +10,7 @@ import { AimTrainer } from './game.js';
 import { buildSteps, CooldownRoutine } from './cooldown.js';
 import { PVTRunner, vsUsual, readinessLabel, bestHours } from './readiness.js';
 import { LANGS, phrases, stepText, factsFromSession, writeReport, aiSupported, aiIsLoaded, aiLoad, aiRewrite, speak } from './coach.js';
-import { ENERGY, energyNow, drain, chargeForStep, energyLabel, energyTone, maxBreakCharge } from './energy.js';
+import { ENERGY, energyNow, drain, chargeForStep, energyLabel, energyTone, maxBreakCharge, dayKey } from './energy.js';
 import { XP, BADGES, computeProgress, progressGains, earnedMap, xpForSession } from './progress.js';
 import { BODY_XP } from './body.js';
 import { createArcade } from './arcade.js';
@@ -203,10 +203,10 @@ function releaseVision() {
 
 function cameraError(err) {
   const n = err?.name || '';
-  if (n === 'NotAllowedError' || n === 'SecurityError') return 'The camera was blocked. Allow it in the browser’s site settings, or try simulated signals in Settings.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return `The camera was blocked. ${ALLOW_HINT.replace('Tap Try again and choose Allow, or turn', 'Turn')}, or try simulated signals in Settings.`;
   if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No front camera was found. Try simulated signals in Settings.';
   if (n === 'NotReadableError') return 'Another app is using the camera. Close it and try again.';
-  if (n === 'NoWebGLError') return 'This browser has WebGL turned off, and the face model needs it. Open Cooldown in Chrome, or turn on simulated signals in Settings.';
+  if (n === 'NoWebGLError') return IN_APP ? 'Android System WebView has WebGL turned off, and the face model needs it. Update Android System WebView from the Play Store, or turn on simulated signals in Settings.' : 'This browser has WebGL turned off, and the face model needs it. Open Cooldown in Chrome, or turn on simulated signals in Settings.';
   if (n === 'NotSupportedError' || !window.isSecureContext) return 'The camera needs a secure page. Open Cooldown from its https:// address or from localhost.';
   return `Camera tracking couldn't start (${err?.message || n || 'unknown error'}). The first start needs an internet connection to fetch the face model.`;
 }
@@ -359,7 +359,7 @@ function onCalSample(s) {
   if (s.error && S.vision?.errors >= 10) {
     face.textContent = 'Face tracking stopped';
     face.className = 'cam-status warn';
-    $('#calStatus').textContent = 'Face tracking failed in this browser. Reload the page, or try Chrome.';
+    $('#calStatus').textContent = IN_APP ? 'Face tracking failed to start. Close and reopen Cooldown, or update Android System WebView.' : 'Face tracking failed in this browser. Reload the page, or try Chrome.';
     $('#calStatus').className = 'small mt-2 text-warning';
     return;
   }
@@ -726,7 +726,7 @@ function onMatchEnd(r) {
   st.strain = ev.score;
   st.energyStart = round(ss.matchEnergy0 ?? S.energy?.level, 1);
   st.energyEnd = round(S.energy?.level, 1);
-  st.xp = XP.match + (ev.flags.some((f) => f.level === 'warn') ? 0 : XP.cleanMatch);
+  st.xp = XP.match + (!ev.flags.some((f) => f.level === 'warn') && (S.session?.simulated || st.faceSeenPct >= 50) ? XP.cleanMatch : 0);
   ss.matches.push(st);
   saveEnergy();
   ss.lastEval = ev;
@@ -750,7 +750,9 @@ function showMatchModal(st, ev) {
     </div>
     ${offer
       ? `<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Your signals dropped. A one-minute cooldown recharges you by up to ${maxBreakCharge()}%.</div>`
-      : `<div class="alert alert-info py-2 small mb-2"><i class="bi bi-check-circle" aria-hidden="true"></i> ${warnFlags.length ? 'Some signals dipped. Keep an eye on them.' : 'All signals look fine. Keep going.'}</div>`}
+      : !ss.simulated && st.faceSeenPct < 50
+        ? `<div class="alert alert-secondary py-2 small mb-2"><i class="bi bi-camera-video-off" aria-hidden="true"></i> The camera saw your face only ${st.faceSeenPct}% of the match, so your eyes and posture were not checked. Hold the phone so the front camera can see you.</div>`
+        : `<div class="alert alert-info py-2 small mb-2"><i class="bi bi-check-circle" aria-hidden="true"></i> ${warnFlags.length ? 'Some signals dipped. Keep an eye on them.' : 'All signals look fine. Keep going.'}</div>`}
     ${warnFlags.length || info.length ? `<ul class="small ps-3 mb-2">${[...warnFlags, ...info].map((f) => `<li>${esc(flagText(f))}</li>`).join('')}</ul>` : ''}
     <div class="row g-2">
       ${stat('bi-bullseye', `${st.hits}`, `hits · ${fmt(st.accuracy, 0, '%')} accurate`)}
@@ -1341,7 +1343,7 @@ ACTIONS.deleteSession = async (el) => {
 ACTIONS.aiReport = async (btn) => {
   const ss = S.sessions.find((s) => s.id === btn.dataset.id);
   if (!ss) return;
-  if (!aiSupported()) return toast('This browser has no WebGPU, so the AI coach can’t run here. The built-in report still works.', 'warn');
+  if (!aiSupported()) return toast(`${BROWSER} has no WebGPU, so the AI coach can’t run here. The built-in report still works.`, 'warn');
   if (!aiIsLoaded(S.settings.aiModel)) {
     const ok = await confirmDialog({
       title: 'Load the language model?',
@@ -1464,8 +1466,8 @@ function renderSettings() {
   const fam = S.settings.family;
   $('#sFamilyState').textContent = fam.enabled ? `On${fam.childName ? ` for ${fam.childName}` : ''}${fam.pinHash ? ' · PIN set' : ''}` : 'Off';
   $('#sAiNote').textContent = aiSupported()
-    ? 'This browser supports WebGPU, so a small model can run on the phone’s graphics chip. The built-in coach is used when this is off.'
-    : 'This browser has no WebGPU, so the AI coach can’t run here. The built-in coach works everywhere.';
+    ? `${BROWSER} supports WebGPU, so a small model can run on the phone’s graphics chip. The built-in coach is used when this is off.`
+    : `${BROWSER} has no WebGPU, so the AI coach can’t run here. The built-in coach works everywhere.`;
   $('#sStorage').textContent = store.secure
     ? `Stored on this phone, encrypted: ${S.sessions.length} ${S.sessions.length === 1 ? 'session' : 'sessions'}, ${S.readiness.length} readiness ${S.readiness.length === 1 ? 'test' : 'tests'}.`
     : 'This page isn’t secure (no HTTPS), so nothing is saved after you close it.';
@@ -1499,10 +1501,10 @@ ACTIONS.familyPin = async () => {
 };
 ACTIONS.testVoice = () => speak(stepText('far', 20, lang())[1], lang(), true);
 ACTIONS.aiDownload = async () => {
-  if (!aiSupported()) return toast('This browser has no WebGPU, so the AI coach can’t run here.', 'warn');
+  if (!aiSupported()) return toast(`${BROWSER} has no WebGPU, so the AI coach can’t run here.`, 'warn');
   const ok = await confirmDialog({
     title: 'Download the language model?',
-    body: `<p>${esc(modelLabel(S.settings.aiModel))}: several hundred megabytes or more, downloaded once and stored in this browser. Use Wi-Fi.</p><p class="mb-0">After that the coach runs on the phone with no internet.</p>`,
+    body: `<p>${esc(modelLabel(S.settings.aiModel))}: several hundred megabytes or more, downloaded once and stored on this phone. Use Wi-Fi.</p><p class="mb-0">After that the coach runs on the phone with no internet.</p>`,
     ok: 'Download',
   });
   if (!ok) return;
@@ -1527,7 +1529,7 @@ ACTIONS.exportData = () => {
     settings: { ...S.settings, family: { ...S.settings.family, pinHash: S.settings.family.pinHash ? '(set)' : '' } },
     profile: S.profile, sessions: S.sessions, readiness: S.readiness, body: S.body,
   };
-  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `cooldown-data-${new Date().toISOString().slice(0, 10)}.json`);
+  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `cooldown-data-${dayKey(Date.now())}.json`);
 };
 ACTIONS.deleteAll = async () => {
   const ok = await confirmDialog({
@@ -1568,7 +1570,7 @@ function proofTable(p) {
       <tr><th scope="row">Model time per check</th><td>–</td><td>${fmt(p.on.inferMs, 1)} ms</td></tr>
       <tr><th scope="row">Model runs on</th><td>–</td><td>${p.simulated ? 'Simulated' : p.on.delegate === 'GPU' ? 'Graphics chip' : 'Processor'}</td></tr>
     </tbody></table>
-    <p class="small text-secondary mt-2 mb-0">Screen refresh about ${p.refresh} Hz. Close other apps for a fair test. Phones with a high refresh rate may cap browsers at 60 fps.</p>
+    <p class="small text-secondary mt-2 mb-0">Screen refresh about ${p.refresh} Hz. Close other apps for a fair test. Some phones cap web pages and apps built on them at 60 fps.</p>
   </div></div>`;
 }
 function renderProof() {
@@ -1707,7 +1709,8 @@ function bindEvents() {
 }
 
 function registerSW() {
-  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  // The Android app serves every file from inside the APK, so it needs no offline cache.
+  if (window.COOLDOWN_APP || !('serviceWorker' in navigator) || !window.isSecureContext) return;
   navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
 }
 
@@ -1738,6 +1741,8 @@ async function init() {
   splash?.classList.add('gone');
   setTimeout(() => splash?.remove(), 400);
   registerSW();
+  // Wording that differs in the Android app, which has everything inside the APK from the first launch.
+  if (IN_APP) $$('[data-app-text]').forEach((el) => { el.textContent = el.dataset.appText; });
   window.cooldown = S; // for debugging in the browser console
 }
 

@@ -31,9 +31,12 @@ const warnFlags = (m) => (m.flags || []).filter((k) => k !== 'dark');
 const goodVideo = (m) => (m.detectFps ?? 0) >= 8 && (m.faceSeenPct ?? 0) >= 50;
 const matchTime = (s, m) => m.startedAt || s.startedAt;
 
+// A match is clean only if the camera saw the player for most of it (older saves have no faceSeenPct).
+export const isCleanMatch = (m, simulated = false) => !warnFlags(m).length && (simulated || (m.faceSeenPct ?? 100) >= 50);
+
 export function xpForSession(s) {
   let xp = 0;
-  for (const m of s.matches || []) xp += XP.match + (warnFlags(m).length ? 0 : XP.cleanMatch);
+  for (const m of s.matches || []) xp += XP.match + (isCleanMatch(m, s.simulated) ? XP.cleanMatch : 0);
   for (const b of s.breaks || []) {
     const steps = b.steps || [];
     if (!b.skipped) xp += XP.cooldown;
@@ -122,7 +125,7 @@ const CORE_BADGES = [
   { id: 'chin_up', icon: 'bi-person-standing', name: 'Chin Up', desc: 'Play a match with your neck upright at least 90% of the time.',
     test: ({ sessions }) => firstMatch(sessions, (m) => m.neckDeg != null && m.neckHighPct <= 10) },
   { id: 'clean_sweep', icon: 'bi-stars', name: 'Clean Sweep', desc: 'Play 3 matches in one session with no warnings.',
-    test: ({ sessions }) => sessions.find((s) => (s.matches || []).length >= 3 && s.matches.every((m) => !warnFlags(m).length))?.startedAt ?? null },
+    test: ({ sessions }) => sessions.find((s) => (s.matches || []).length >= 3 && s.matches.every((m) => isCleanMatch(m, s.simulated)))?.startedAt ?? null },
   { id: 'early_bird', icon: 'bi-sunrise', name: 'Early Bird', desc: 'Take the readiness test before 9 am.',
     test: ({ readiness }) => readiness.find((r) => new Date(r.at).getHours() < 9)?.at ?? null },
   { id: 'sharp', icon: 'bi-lightning-charge', name: 'Sharp', desc: 'Score 80 or more in the readiness test.',

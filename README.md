@@ -80,9 +80,10 @@ The seven Body games:
 
 | Built and working | Next |
 |---|---|
-| The full web app (installable PWA): calibration, live tracking, aim trainer, camera-checked breaks, reports in three languages, Player Battery, XP and badges, the seven Body games and the Body Report | A native Android build for the iQOO 16 with the models on the NPU |
+| The full web app (installable PWA): calibration, live tracking, aim trainer, camera-checked breaks, reports in three languages, Player Battery, XP and badges, the seven Body games and the Body Report | Moving the face model to the iQOO 16's NPU with LiteRT |
+| The Android app (APK): the same app with every library and the face model inside, so it works offline from the first launch. It uses Android's voice, share sheet and Downloads folder. | Publishing it on the Play Store |
 | Offline use after the first load; encrypted storage on the phone | Hooking into Game Mode so it works during any game, not only the built-in aim trainer |
-| 28 unit tests for the fatigue engine, scoring, XP and badges | Sessions with consenting testers, and a review of the break routines by an optometrist or physiotherapist |
+| 29 unit tests for the fatigue engine, scoring, XP and badges | Sessions with consenting testers, and a review of the break routines by an optometrist or physiotherapist |
 
 The camera, microphone, motion-sensor and earphone parts need a real phone. Demo mode lets anyone try every screen without one.
 
@@ -90,7 +91,11 @@ The camera, microphone, motion-sensor and earphone parts need a real phone. Demo
 
 ## Try it
 
-### On a phone (recommended)
+### Android app (APK)
+
+Install `Cooldown-1.2.1.apk` on any Android 8.0+ phone, open **Cooldown**, and allow the front camera. It needs no internet. Install steps, permissions and a test checklist are in [android/README.md](android/README.md), along with how to build the APK yourself.
+
+### In Chrome on a phone
 
 Open the [live app](https://shaik-althaf-techazsure.github.io/cooldown/) in Chrome on an Android phone. Allow the camera when asked, then follow the 1-minute setup. To install it, open Chrome's menu and tap **Add to Home screen → Install**. Cooldown then opens full screen like a normal app.
 
@@ -223,7 +228,7 @@ Cooldown is a wellness coach, not a medical device. It does not diagnose anythin
 
 ## Limits we know about
 
-- **NPU.** A browser cannot reach the phone's NPU, so here the face model runs on the GPU through WebGL. The native iQOO 16 build moves it to the NPU with LiteRT.
+- **NPU.** A web engine cannot reach the phone's NPU, so the face model runs on the GPU through WebGL, in Chrome and in the Android app alike. The next step for the iQOO 16 build is moving it to the NPU with LiteRT.
 - **Estimates, not measurements.** Distance and neck angle are estimates from the face model: good enough to spot a habit, not to measure posture clinically. The 30 cm calibration step improves distance a lot.
 - **Lighting and framing.** Very dark rooms make blinks harder to see; the live panel says *Dim* when the room is too dark. Blink and eye-closure flags are only raised when the camera saw your face for at least half the match at 8 or more checks a second, so a bad angle does not cause a false alarm.
 - **Built for Android Chrome.** It runs in other modern browsers, but battery, vibration and orientation lock are Android Chrome features.
@@ -259,6 +264,8 @@ _headers                security headers (Netlify, Cloudflare)
 tests/*.test.mjs        unit tests (npm test)
 scripts/make_icons.py   draws the app icons (npm run icons)
 docs/                   screenshots, the demo video, and how to film it on a phone
+android/                the Android app: native shell (Java), Gradle build, signing (see android/README.md)
+scripts/vendor.sh       copies the CDN libraries, fonts and face model into vendor/ for the APK
 ```
 
 ## Credits

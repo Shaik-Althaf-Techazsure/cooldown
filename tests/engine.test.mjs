@@ -277,3 +277,13 @@ test('badges are earned from history and kept once won', () => {
   assert.ok(kept.badges.find((b) => b.id === 'on_a_roll').earned);
   assert.deepEqual(Object.keys(earnedMap(kept)), ['on_a_roll']);
 });
+
+test('a match only counts as clean when the camera saw the player', async () => {
+  const { isCleanMatch, xpForSession, XP } = await import('../js/progress.js');
+  assert.equal(isCleanMatch({ flags: [], faceSeenPct: 90 }), true);
+  assert.equal(isCleanMatch({ flags: [], faceSeenPct: 10 }), false);
+  assert.equal(isCleanMatch({ flags: [], faceSeenPct: 10 }, true), true); // demo mode has no real camera to miss
+  assert.equal(isCleanMatch({ flags: ['near'], faceSeenPct: 90 }), false);
+  assert.equal(isCleanMatch({ flags: [] }), true); // saves from before faceSeenPct was kept
+  assert.equal(xpForSession({ matches: [{ flags: [], faceSeenPct: 0 }] }), XP.match);
+});

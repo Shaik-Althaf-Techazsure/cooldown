@@ -1,4 +1,5 @@
 // The Body tab: the organ games, the Body Check that plays them all in a row, and the Body Report.
+import { ALLOW_HINT } from './config.js';
 import { $, $$, esc, fmtDate, uid, countUp, confetti, confirmDialog, spark } from './ui.js';
 import { haptics, keepAwake } from './sensors.js';
 import {
@@ -156,7 +157,7 @@ export function createArcade(app) {
 
   function micError(e) {
     const n = e?.name || '';
-    if (n === 'NotAllowedError' || n === 'SecurityError') return 'The microphone was blocked. Allow it in the browser’s site settings, or turn on simulated signals in Settings.';
+    if (n === 'NotAllowedError' || n === 'SecurityError') return `The microphone was blocked. ${ALLOW_HINT}, or turn on simulated signals in Settings.`;
     if (n === 'NotFoundError') return 'No microphone was found on this device.';
     if (n === 'NotReadableError') return 'Another app is using the microphone. Close it and try again.';
     return null;
