@@ -3,19 +3,23 @@ import { ALLOW_HINT } from './config.js';
 import { $, $$, esc, fmtDate, uid, countUp, confetti, confirmDialog, spark } from './ui.js';
 import { haptics, keepAwake } from './sensors.js';
 import {
-  ORGANS, GAMES, NEEDS, organ as organOf, game as gameOf, scoreGame, stars, scoreLabel, metricRows, organNote,
+  ORGANS, GAMES, CHECK_GAMES, NEEDS, organ as organOf, game as gameOf, scoreGame, stars, scoreLabel, metricRows, organNote, gameNote,
   dailyGame, bestScores, buildCheck,
 } from './body.js';
 import { Sfx, Fx, wait } from './arcade/kit.js';
 import edge from './arcade/edge.js';
+import blink from './arcade/blink.js';
 import sweep from './arcade/sweep.js';
 import storm from './arcade/storm.js';
 import memory from './arcade/memory.js';
 import clash from './arcade/clash.js';
 import pilot from './arcade/pilot.js';
 import balloon from './arcade/balloon.js';
+import shoot from './arcade/shoot.js';
+import snake from './arcade/snake.js';
+import blow from './arcade/blow.js';
 
-const RUN = { edge, sweep, storm, memory, clash, pilot, balloon };
+const RUN = { edge, blink, sweep, storm, memory, clash, pilot, balloon, shoot, snake, blow };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const starRow = (n) => `<span class="stars" aria-label="${n} of 3 stars">${[0, 1, 2].map((i) => `<i class="bi ${i < n ? 'bi-star-fill' : 'bi-star'}" aria-hidden="true"></i>`).join('')}</span>`;
 const scoreColor = (s) => (s == null ? '#5d7482' : s >= 70 ? '#4fe3a1' : s >= 45 ? '#ffc35a' : '#ff7a50');
@@ -116,7 +120,7 @@ export function createArcade(app) {
     $('#arcHud').innerHTML = '';
     setTimer(0);
     $('#arcSteps').hidden = n < 2;
-    $('#arcSteps').innerHTML = n < 2 ? '' : GAMES.map((x, k) => `<span class="${k < i ? 'done' : k === i ? 'on' : ''}" style="--c:${organOf(x.organ).color}" title="${esc(x.name)}"></span>`).join('');
+    $('#arcSteps').innerHTML = n < 2 ? '' : CHECK_GAMES.map((x, k) => `<span class="${k < i ? 'done' : k === i ? 'on' : ''}" style="--c:${organOf(x.organ).color}" title="${esc(x.name)}"></span>`).join('');
   }
 
   // Shows a panel and waits for one of its [data-arc] buttons (or the quit button).
@@ -183,10 +187,19 @@ export function createArcade(app) {
       sim: !!S.settings.simulate,
       auto: !!S.arcadeAuto,
       hudOpts: app.hudOpts(),
+      blinkOpen: S.profile?.blinkOpen ?? 0.1, // the calibrated open-eye blink score
       cleanup: (fn) => cleanups.push(fn),
       vision: async () => {
         cleanups.push(() => app.releaseVision());
-        return app.ensureVision((t) => ctx.hud(`<span>${esc(t)}</span>`));
+        const v = await app.ensureVision((t) => ctx.hud(`<span>${esc(t)}</span>`));
+        ctx.hud(''); // the camera is up: clear "Starting the front camera…" (games that keep a HUD redraw it)
+        return v;
+      },
+      hands: async () => {
+        cleanups.push(() => app.releaseVision());
+        const v = await app.ensureHands((t) => ctx.hud(`<span>${esc(t)}</span>`));
+        ctx.hud('');
+        return v;
       },
       mic: async () => {
         if (S.settings.simulate) return null;
@@ -272,6 +285,7 @@ export function createArcade(app) {
     const newBest = prevBest != null && s > prevBest;
     const daily = dailyGame(rec.at) === g.id;
     const simUsed = rec.sim && g.needs.some((k) => k !== 'earphones');
+    const note = gameNote(g.id, rec.m);
     const buttons = mode === 'check'
       ? `<button type="button" class="btn btn-primary btn-lg w-100" data-arc="next">${next ? `Next: ${esc(next.name)} <i class="bi bi-arrow-right" aria-hidden="true"></i>` : '<i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> See my Body Report'}</button>
          <button type="button" class="btn btn-link w-100 mt-1" data-arc="again">Try this one again</button>`
@@ -284,6 +298,7 @@ export function createArcade(app) {
       <div class="arc-stars" aria-label="${st} of 3 stars">${[0, 1, 2].map((i) => `<i class="bi ${i < st ? 'bi-star-fill on' : 'bi-star'}" style="--d:${0.55 + i * 0.18}s" aria-hidden="true"></i>`).join('')}</div>
       <h2 class="h3 mb-2">${scoreLabel(s)}</h2>
       <div class="arc-metrics">${metricRows(g.id, rec.m).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+      ${note ? `<p class="small text-secondary mt-2 mb-0">${esc(note)}</p>` : ''}
       <div class="d-flex flex-wrap justify-content-center gap-2 my-3">
         <span class="gain-chip xp"><i class="bi bi-star-fill" aria-hidden="true"></i> +${xp} XP${daily ? ' · 2× today' : ''}</span>
         ${prevBest != null && !newBest ? `<span class="gain-chip">Your best ${prevBest}</span>` : ''}
@@ -379,7 +394,7 @@ export function createArcade(app) {
     }
   }
 
-  ACTIONS.bodyCheck = () => runGames(GAMES, 'check');
+  ACTIONS.bodyCheck = () => runGames(CHECK_GAMES, 'check');
   ACTIONS.arcPlay = (el) => {
     const g = gameOf(el.dataset.game);
     if (g) return runGames([g], 'single');
@@ -418,7 +433,7 @@ export function createArcade(app) {
     countUp($('#bodyScore'), last?.overall ?? null, { from: 0 });
     $('#bodyScoreWrap').style.setProperty('--sc', scoreColor(last?.overall));
     $('#bodyLabel').textContent = last ? scoreLabel(last.overall) : 'Not checked yet';
-    $('#bodySub').textContent = last ? `Last check ${fmtDate(last.at)}${last.sim ? ' · simulated' : ''}` : 'Seven quick games score your eyes, ears, hands, brain, neck and lungs.';
+    $('#bodySub').textContent = last ? `Last check ${fmtDate(last.at)}${last.sim ? ' · simulated' : ''}` : 'Eight quick games score your eyes, ears, hands, brain, neck and lungs.';
     const link = $('#bodyLastLink');
     link.hidden = !last;
     if (last) link.href = `#/bodyreport/${last.id}`;
@@ -434,7 +449,7 @@ export function createArcade(app) {
       </div></button>`;
 
     const today = [...S.readiness].reverse().find((r) => new Date(r.at).toDateString() === new Date().toDateString());
-    $('#bodyGames').innerHTML = GAMES.map((g) => {
+    const tile = (g) => {
       const o = organOf(g.organ);
       const b = best[g.id];
       return `<button type="button" class="game-tile" data-action="arcPlay" data-game="${g.id}" style="--oc:${o.color}">
@@ -443,7 +458,9 @@ export function createArcade(app) {
         <b>${esc(g.name)}</b><span class="tile-organ">${esc(o.name)}</span>
         <span class="tile-best">${b != null ? `${starRow(stars(b))}<em>${b}</em>` : '<em class="new">New</em>'}</span>
       </button>`;
-    }).join('') + `<a href="#/test" class="game-tile" style="--oc:#ff7a50">
+    };
+    $('#bodyFree').innerHTML = GAMES.filter((g) => g.extra).map(tile).join('');
+    $('#bodyGames').innerHTML = CHECK_GAMES.map(tile).join('') + `<a href="#/test" class="game-tile" style="--oc:#ff7a50">
         <span class="tile-icon"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></span>
         <b>Reflexes</b><span class="tile-organ">Readiness test</span>
         <span class="tile-best">${today ? `<em>${today.score}</em> today` : '<em class="new">60 s</em>'}</span>
@@ -530,7 +547,7 @@ export function createArcade(app) {
     const last = sorted().pop();
     $('#homeBodyRadar').innerHTML = radarSvg(last?.organs, { size: 120, labels: false, id: 'home' });
     $('#homeBodyText').textContent = last ? `Body score ${last.overall} · ${scoreLabel(last.overall)}` : 'Check your eyes, ears, hands, brain, neck and lungs';
-    $('#homeBodySub').textContent = last ? `Last check ${fmtDate(last.at, { day: 'numeric', month: 'short' })}. Tap to play.` : '7 quick games · about 4 minutes';
+    $('#homeBodySub').textContent = last ? `Last check ${fmtDate(last.at, { day: 'numeric', month: 'short' })}. Tap to play.` : '8 quick games · about 5 minutes';
   }
 
   return { renderBody, renderReport, renderHomeCard };

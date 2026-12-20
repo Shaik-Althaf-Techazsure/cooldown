@@ -1,12 +1,12 @@
 // Cooldown service worker: makes the app installable and lets it work offline after the first visit.
 // App files: network first, so a new deploy shows up at once. Libraries and the face model: cache first.
-const VERSION = 'cooldown-1.2.1';
+const VERSION = 'cooldown-1.4.0';
 const APP_FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/arcade.js', './js/body.js', './js/coach.js', './js/config.js', './js/cooldown.js', './js/energy.js', './js/engine.js', './js/game.js', './js/overlay.js', './js/progress.js',
-  './js/readiness.js', './js/sensors.js',
-  './js/arcade/kit.js', './js/arcade/edge.js', './js/arcade/sweep.js', './js/arcade/storm.js', './js/arcade/memory.js',
-  './js/arcade/clash.js', './js/arcade/pilot.js', './js/arcade/balloon.js', './js/sim.js', './js/store.js', './js/ui.js', './js/vision.js',
+  './js/app.js', './js/arcade.js', './js/body.js', './js/coach.js', './js/config.js', './js/cooldown.js', './js/energy.js', './js/engine.js', './js/game.js', './js/guard.js', './js/guide.js', './js/overlay.js', './js/progress.js',
+  './js/readiness.js', './js/sensors.js', './js/checkup.js', './js/care.js', './js/screening.js', './js/risk-model.js',
+  './js/arcade/kit.js', './js/arcade/edge.js', './js/arcade/blink.js', './js/arcade/sweep.js', './js/arcade/storm.js', './js/arcade/memory.js',
+  './js/arcade/clash.js', './js/arcade/pilot.js', './js/arcade/balloon.js', './js/arcade/gestures.js', './js/arcade/shoot.js', './js/arcade/snake.js', './js/arcade/blow.js', './js/hands.js', './js/pose.js', './js/fit.js', './js/lab.js', './js/lab/pulse.js', './js/lab/body3d.js', './js/lab/hologram.js', './js/fit/figure.js', './js/fit/posture.js', './js/fit/moves.js', './js/fit/form.js', './js/fit/plan.js', './js/fit/ai.js', './js/sim.js', './js/store.js', './js/ui.js', './js/vision.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
 ];
 const LIBRARIES = [

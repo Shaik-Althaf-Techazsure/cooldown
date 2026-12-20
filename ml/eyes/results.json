@@ -1,0 +1,247 @@
+{
+  "thresholds": {
+    "full_blink": 0.35,
+    "part_blink": 0.22
+  },
+  "bootstrap_resamples": 2000,
+  "datasets": {
+    "cew": {
+      "photos": 2423,
+      "closed_photos": 1192,
+      "open_photos": 1231,
+      "faces_found": 2421,
+      "face_rate": 0.9991745769706974,
+      "face_rate_closed": 0.9983221476510067,
+      "face_rate_open": 1.0,
+      "at_0.35": {
+        "accuracy": 0.9541511771995044,
+        "sensitivity": 0.9756302521008403,
+        "specificity": 0.9333874898456539,
+        "balanced_accuracy": 0.9545088709732471,
+        "tp": 1161,
+        "tn": 1149,
+        "fp": 82,
+        "fn": 29,
+        "accuracy_ci": [
+          0.9459,
+          0.9624
+        ]
+      },
+      "at_0.22": {
+        "accuracy": 0.9033457249070632,
+        "sensitivity": 0.9941176470588236,
+        "specificity": 0.8155970755483347,
+        "balanced_accuracy": 0.9048573613035791,
+        "tp": 1183,
+        "tn": 1004,
+        "fp": 227,
+        "fn": 7,
+        "accuracy_ci": [
+          0.8918,
+          0.9145
+        ]
+      },
+      "auc_blink": 0.9903569551297366,
+      "auc_ear": 0.9895449487674842,
+      "auc_blink_ci": [
+        0.9872,
+        0.9932
+      ],
+      "best_threshold_in_sample": {
+        "threshold": 0.3636,
+        "accuracy": 0.9570425444031392,
+        "sensitivity": 0.9697478991596639,
+        "specificity": 0.9447603574329814,
+        "balanced_accuracy": 0.9572541282963226,
+        "tp": 1154,
+        "tn": 1163,
+        "fp": 68,
+        "fn": 36,
+        "note": "chosen and scored on the same photos, so optimistic"
+      }
+    },
+    "cewhi": {
+      "photos": 1192,
+      "closed_photos": 1192,
+      "open_photos": 0,
+      "faces_found": 1190,
+      "face_rate": 0.9983221476510067,
+      "face_rate_closed": 0.9983221476510067,
+      "face_rate_open": null,
+      "at_0.35": {
+        "accuracy": 0.9638655462184874,
+        "sensitivity": 0.9638655462184874,
+        "specificity": null,
+        "balanced_accuracy": null,
+        "tp": 1147,
+        "tn": 0,
+        "fp": 0,
+        "fn": 43,
+        "accuracy_ci": [
+          0.9529,
+          0.9739
+        ]
+      },
+      "at_0.22": {
+        "accuracy": 0.9957983193277311,
+        "sensitivity": 0.9957983193277311,
+        "specificity": null,
+        "balanced_accuracy": null,
+        "tp": 1185,
+        "tn": 0,
+        "fp": 0,
+        "fn": 5,
+        "accuracy_ci": [
+          0.9916,
+          0.9992
+        ]
+      },
+      "auc_blink": null,
+      "auc_ear": null,
+      "auc_blink_ci": null
+    },
+    "hf": {
+      "photos": 3960,
+      "closed_photos": 2200,
+      "open_photos": 1760,
+      "faces_found": 3957,
+      "face_rate": 0.9992424242424243,
+      "face_rate_closed": 0.9986363636363637,
+      "face_rate_open": 1.0,
+      "at_0.35": {
+        "accuracy": 0.985342431134698,
+        "sensitivity": 0.9740555302685481,
+        "specificity": 0.9994318181818181,
+        "balanced_accuracy": 0.9867436742251832,
+        "tp": 2140,
+        "tn": 1759,
+        "fp": 1,
+        "fn": 57,
+        "accuracy_ci": [
+          0.9816,
+          0.9889
+        ]
+      },
+      "at_0.22": {
+        "accuracy": 0.9957038160222391,
+        "sensitivity": 0.9949931725079654,
+        "specificity": 0.9965909090909091,
+        "balanced_accuracy": 0.9957920407994372,
+        "tp": 2186,
+        "tn": 1754,
+        "fp": 6,
+        "fn": 11,
+        "accuracy_ci": [
+          0.9937,
+          0.9977
+        ]
+      },
+      "auc_blink": 0.9997809512972234,
+      "auc_ear": 0.9964184114701866,
+      "auc_blink_ci": [
+        0.9996,
+        0.9999
+      ],
+      "best_threshold_in_sample": {
+        "threshold": 0.2249,
+        "accuracy": 0.9962092494313874,
+        "sensitivity": 0.9949931725079654,
+        "specificity": 0.9977272727272727,
+        "balanced_accuracy": 0.996360222617619,
+        "tp": 2186,
+        "tn": 1756,
+        "fp": 4,
+        "fn": 11,
+        "note": "chosen and scored on the same photos, so optimistic"
+      }
+    }
+  },
+  "held_out_cew": {
+    "split": {
+      "seed": 7,
+      "train_photos": 1211,
+      "test_photos": 1210,
+      "test_closed": 590,
+      "test_open": 620,
+      "train_for_model": {
+        "ai_generated": 3957,
+        "cew_train_half": 1211
+      }
+    },
+    "app_rule_0.35": {
+      "threshold": 0.35,
+      "accuracy": 0.9512396694214876,
+      "sensitivity": 0.9745762711864406,
+      "specificity": 0.9290322580645162,
+      "balanced_accuracy": 0.9518042646254784,
+      "tp": 575,
+      "tn": 576,
+      "fp": 44,
+      "fn": 15,
+      "accuracy_ci": [
+        0.938,
+        0.962
+      ],
+      "auc": 0.990002733734281,
+      "auc_ci": [
+        0.9853,
+        0.9938
+      ]
+    },
+    "blink_tuned_on_train_half": {
+      "threshold": 0.3636,
+      "accuracy": 0.9537190082644628,
+      "sensitivity": 0.9711864406779661,
+      "specificity": 0.9370967741935484,
+      "balanced_accuracy": 0.9541416074357573,
+      "tp": 573,
+      "tn": 581,
+      "fp": 39,
+      "fn": 17,
+      "accuracy_ci": [
+        0.9413,
+        0.9653
+      ],
+      "auc": 0.990002733734281,
+      "auc_ci": [
+        0.9853,
+        0.9938
+      ],
+      "accuracy_gain_vs_app_rule": 0.0025,
+      "accuracy_gain_ci": [
+        -0.0017,
+        0.0074
+      ]
+    },
+    "logistic_v1": {
+      "threshold": 0.6717,
+      "accuracy": 0.947107438016529,
+      "sensitivity": 0.9610169491525423,
+      "specificity": 0.9338709677419355,
+      "balanced_accuracy": 0.9474439584472389,
+      "tp": 567,
+      "tn": 579,
+      "fp": 41,
+      "fn": 23,
+      "accuracy_ci": [
+        0.9339,
+        0.9587
+      ],
+      "auc": 0.989412247129579,
+      "auc_ci": [
+        0.9847,
+        0.9933
+      ],
+      "accuracy_gain_vs_app_rule": -0.0041,
+      "accuracy_gain_ci": [
+        -0.0107,
+        0.0025
+      ]
+    },
+    "decision": {
+      "keep_logistic_v1": false,
+      "rule": "keep if the 95% paired-bootstrap interval of the accuracy gain over the 0.35 rule on held-out CEW lies above 0",
+      "accuracy_cis_overlap": true
+    }
+  }
+}

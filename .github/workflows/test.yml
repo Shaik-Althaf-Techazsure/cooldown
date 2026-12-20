@@ -13,6 +13,28 @@ jobs:
         with:
           node-version: 22
       - name: Syntax check every script
-        run: for f in js/*.js js/arcade/*.js sw.js; do node --check "$f"; done
+        run: for f in js/*.js js/arcade/*.js js/fit/*.js js/lab/*.js sw.js; do node --check "$f"; done
       - name: Unit tests
         run: npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Guard tests (signal engine, StrainNet against Python, nudge policy)
+        run: sh ml/tests/run.sh
+      - name: Field-log analyser reads the sample log
+        run: python3 ml/fieldlog/analyze.py ml/fieldlog/sample-emulator.jsonl.gz > /dev/null
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the server's packages
+        run: pip install -r server/requirements.txt pytest httpx
+      - name: Cooldown Care API tests
+        run: cd server && python -m pytest -q tests
+      - name: The app's screening cases still match the server's
+        run: python server/tests/make_fixtures.py && git diff --exit-code tests/fixtures/screening.json

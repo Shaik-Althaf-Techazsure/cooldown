@@ -1,5 +1,5 @@
 // Cooldown configuration: versions, asset locations and default settings.
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.4.0';
 
 // Third-party assets. The Android app bundles copies (made by scripts/vendor.sh) and sets
 // window.COOLDOWN_VENDOR to their folder; the website loads them from these CDNs.
@@ -12,6 +12,8 @@ export const BROWSER = IN_APP ? 'This phone’s web engine (Android System WebVi
 export const CDN = {
   tasksVision: VENDOR ? `${VENDOR}/tasks-vision` : 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17',
   faceModel: VENDOR ? `${VENDOR}/face_landmarker.task` : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+  handModel: VENDOR ? `${VENDOR}/hand_landmarker.task` : 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+  poseModel: VENDOR ? `${VENDOR}/pose_landmarker_full.task` : 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
   webllm: 'https://esm.run/@mlc-ai/web-llm@0.2',
 };
 
@@ -67,6 +69,8 @@ export const DEFAULT_SETTINGS = {
 
 export const DEFAULT_PROFILE = {
   onboarded: false,
+  welcomeStep: 1, // where the welcome guide is, so a trip to the website does not start it again
+  startHidden: false, // the player hid the Home screen's first steps
   name: '',
   calibrated: false,
   fNorm: null,

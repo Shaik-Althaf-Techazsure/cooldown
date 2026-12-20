@@ -18,17 +18,30 @@ const pct = (n, d) => (d ? Math.round((100 * n) / d) : 0);
 const ema = (prev, x, a) => (prev == null ? x : prev + a * (x - prev));
 
 // Counts blinks from the eye-closure score. Thresholds adapt to the player's open-eye level.
+// The blink score with the eyes open changes with the angle the camera sees the face from, so the thresholds sit
+// above an open-eye level that starts at the calibrated value and then follows the live score: down quickly, up
+// slowly, never mid-blink. The Guard's SignalEngine.java does the same.
+const OPEN_MAX = 0.5; // eyes that read above this for long are closing, not open
+
 export class BlinkCounter {
   constructor(openLevel = 0.1) {
-    this.hi = Math.min(0.75, Math.max(0.35, openLevel + 0.25));
-    this.lo = this.hi - 0.15;
+    this.open = Math.max(0, Math.min(OPEN_MAX, openLevel));
     this.closed = false;
     this.closedAt = 0;
     this.count = 0;
     this.long = 0;
+    this.lastT = null;
+    this.setThresholds();
+  }
+  setThresholds() {
+    this.hi = Math.min(0.75, Math.max(0.3, this.open + 0.25));
+    this.lo = this.hi - 0.15;
   }
   push(score, t) {
     if (score == null) return null;
+    const dt = this.lastT == null ? 0 : Math.max(0, Math.min(500, t - this.lastT));
+    this.lastT = t;
+    let ev = null;
     if (!this.closed && score >= this.hi) {
       this.closed = true;
       this.closedAt = t;
@@ -36,12 +49,24 @@ export class BlinkCounter {
       this.closed = false;
       if (t - this.closedAt <= 700) {
         this.count++;
-        return 'blink';
+        ev = 'blink';
+      } else {
+        this.long++;
+        ev = 'long';
       }
-      this.long++;
-      return 'long';
     }
-    return null;
+    this.follow(score, t, dt);
+    return ev;
+  }
+  follow(score, t, dt) {
+    if (dt <= 0) return;
+    let tau;
+    if (score < this.open) tau = 400;
+    else if (!this.closed) tau = 6000;
+    else if (t - this.closedAt > 700) tau = 1500; // closed for longer than a blink: the open level may have risen
+    else return;
+    this.open = Math.min(OPEN_MAX, this.open + (score - this.open) * (1 - Math.exp(-dt / tau)));
+    this.setThresholds();
   }
 }
 

@@ -46,6 +46,23 @@ test('BlinkCounter thresholds adapt to a high open-eye level', () => {
   assert.equal(bc.push(0.55, 0), null); // a normal open reading must not count
 });
 
+test('BlinkCounter follows the live open-eye level', () => {
+  // Calibrated at 0.32, but the eyes now read 0.06 open and blinks only reach 0.45 (as in the Pixel 9a field test).
+  const low = new BlinkCounter(0.32);
+  for (let i = 0; i < 600; i++) low.push(i % 60 === 10 || i % 60 === 11 ? 0.45 : 0.06, i * 100);
+  assert.equal(low.count, 10);
+  assert.ok(low.open < 0.1 && low.hi < 0.4);
+  // Calibrated at 0.1, but the open eyes now read 0.42 (looking down): blinks must still end and count.
+  const high = new BlinkCounter(0.1);
+  for (let i = 0; i < 600; i++) high.push(i % 60 === 10 || i % 60 === 11 ? 0.95 : 0.42, i * 100);
+  assert.ok(high.count >= 9, `counted ${high.count}`);
+  // A long closure stays a closure.
+  const shut = new BlinkCounter(0.1);
+  const evs = [];
+  for (let i = 0; i < 100; i++) evs.push(shut.push(i >= 20 && i < 50 ? 0.9 : 0.06, i * 100));
+  assert.deepEqual(evs.filter(Boolean), ['long']);
+});
+
 test('neckAngle adds phone lean and head pitch relative to calibration', () => {
   const p = profile();
   assert.equal(neckAngle({ pitch: 4 }, 15, p), 0);
@@ -286,4 +303,23 @@ test('a match only counts as clean when the camera saw the player', async () => 
   assert.equal(isCleanMatch({ flags: ['near'], faceSeenPct: 90 }), false);
   assert.equal(isCleanMatch({ flags: [] }), true); // saves from before faceSeenPct was kept
   assert.equal(xpForSession({ matches: [{ flags: [], faceSeenPct: 0 }] }), XP.match);
+});
+
+test('Sensors: the lean tells a screen facing up from one facing down', async () => {
+  const { Sensors } = await import('../js/sensors.js');
+  const lean = (beta, gamma) => {
+    const s = new Sensors();
+    s._onOrient({ beta, gamma });
+    return Math.round(s.tilt);
+  };
+  assert.equal(lean(0, 0), 90); // flat on a table, screen up
+  assert.equal(lean(90, 0), 0); // upright in portrait
+  assert.equal(lean(0, 90), 0); // upright in landscape
+  assert.equal(lean(45, 0), 45);
+  assert.equal(lean(180, 0), 0); // held above the face, screen down
+  assert.equal(lean(-150, 0), 0);
+  const s = new Sensors();
+  s._onOrient({ beta: 90, gamma: 0 });
+  s._onMotion({ accelerationIncludingGravity: { x: 0, y: 0, z: 9.81 } });
+  assert.equal(Math.round(s.tilt), 0); // orientation wins over the sign-blind motion reading
 });

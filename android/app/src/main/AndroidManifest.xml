@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Front camera for blinks, distance and neck angle. Frames stay in memory and are never saved. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -7,18 +8,42 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Used only if the player turns on the optional AI coach, which downloads its language model once. -->
+    <!-- Used only if the player turns on the optional AI coach (downloads its language model once), or connects
+         their Cooldown Care account (saves each check-up's numbers there), or asks an AI for a posture plan. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Sets the posture coach's daily reminders again after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The Guard: watches the apps the player picks, with the front camera, while those apps are open. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Which app is on screen, and its minutes today. The player turns this on in Settings → Usage access. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- The chip, break card and warm filter shown over the watched app. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Asks Android (and vivo/iQOO's battery manager) to let the Guard keep running while a game is open. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- MediaPipe's library adds a usage reporter (Google's datatransport). The Guard sends nothing anywhere:
+         this removes its network-state permission, and the service entry below removes its upload backend,
+         so any report it makes is dropped on the phone. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
-    <!-- Lets the app reach the phone's text-to-speech engine for "Read aloud" (Android 11+). -->
+    <!-- Lets the app reach the phone's text-to-speech engine for "Read aloud" (Android 11+), and list the
+         phone's apps so the player can pick which ones the Guard watches. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
@@ -30,6 +55,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Cooldown">
 
@@ -44,6 +70,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The website's "Open Cooldown" link, which brings a connect code (see MainActivity.routeOf). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cooldown" android:host="connect" />
+            </intent-filter>
         </activity>
 
         <!-- Hands the weekly card image to the app the player picks in the share sheet. -->
@@ -52,5 +85,33 @@
             android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- The posture coach's daily reminders. Only Android can send these system broadcasts, and this app its own alarms. -->
+        <receiver
+            android:name=".Reminders"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- The Guard runs as a foreground service with a notification, started from the open app, so it may
+             use the camera while a watched app is on screen. -->
+        <service
+            android:name=".guard.GuardService"
+            android:exported="false"
+            android:foregroundServiceType="camera" />
+
+        <!-- Removes MediaPipe's usage-report upload backend (see the comment at the top). -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
     </application>
 </manifest>

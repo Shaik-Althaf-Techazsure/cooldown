@@ -3,7 +3,7 @@
 # carries them inside the APK and works with no internet from the first launch.
 #
 #   sh scripts/vendor.sh
-#       downloads everything (about 24 MB)
+#       downloads everything (about 41 MB)
 #   MEDIAPIPE_DIR=path/to/node_modules/@mediapipe/tasks-vision sh scripts/vendor.sh
 #       copies MediaPipe from a local npm install (same version) instead of downloading it
 #
@@ -33,6 +33,12 @@ done
 
 echo "Face Landmarker model"
 get https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task "$V/face_landmarker.task"
+
+echo "Hand Landmarker model"
+get https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task "$V/hand_landmarker.task"
+
+echo "Pose Landmarker model"
+get https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task "$V/pose_landmarker_full.task"
 
 echo "Bootstrap $BS_VER and Bootstrap Icons $BI_VER"
 get "$JSD/bootstrap@$BS_VER/dist/css/bootstrap.min.css" "$V/bootstrap/bootstrap.min.css"

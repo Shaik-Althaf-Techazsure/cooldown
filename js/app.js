@@ -5,6 +5,8 @@ import { Sensors, haptics, keepAwake, batteryLevel, enterGameMode, leaveGameMode
 import { $, $$, esc, fmt, fmtClock, fmtDate, uid, ring, progressRing, spark, Modal, toast, confirmDialog, sizeCanvas, setBattery, countUp, confetti } from './ui.js';
 import { Vision } from './vision.js';
 import { SimVision } from './sim.js';
+import { HandVision, SimHands } from './hands.js';
+import { PoseVision, SimPose } from './pose.js';
 import { FatigueEngine, BlinkCounter, evaluateMatch, nextBreakPlan, summarizeSession, weeklySummary, effectiveThresholds, median, round } from './engine.js';
 import { AimTrainer } from './game.js';
 import { buildSteps, CooldownRoutine } from './cooldown.js';
@@ -14,6 +16,11 @@ import { ENERGY, energyNow, drain, chargeForStep, energyLabel, energyTone, maxBr
 import { XP, BADGES, computeProgress, progressGains, earnedMap, xpForSession } from './progress.js';
 import { BODY_XP } from './body.js';
 import { createArcade } from './arcade.js';
+import { createGuard } from './guard.js';
+import { showGuide, showStart } from './guide.js';
+import { createCheckup } from './checkup.js';
+import { createFit } from './fit.js';
+import { createLab } from './lab.js';
 
 const S = {
   settings: null,
@@ -43,9 +50,17 @@ const S = {
 };
 const ACTIONS = {};
 let arcade = null;
+let guard = null;
+let checkup = null;
+let fit = null;
+let lab = null;
 const video = $('#cam');
 let realVision = null;
 let simVision = null;
+let realHands = null;
+let realPose = null;
+let simPose = null;
+let simHands = null;
 
 // ---------- helpers ----------
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -174,13 +189,14 @@ const hudOpts = () => ({
 });
 
 // ---------- camera tracking ----------
-function currentVision() {
-  if (S.settings.simulate) return (simVision ||= new SimVision());
+function currentVision(real = false) {
+  if (S.settings.simulate && !real) return (simVision ||= new SimVision());
   return (realVision ||= new Vision(video));
 }
 
-async function ensureVision(onStatus) {
-  const v = currentVision();
+// real: use the camera even with simulated signals on. The AI Lab never shows anything made up.
+async function ensureVision(onStatus, { real = false } = {}) {
+  const v = currentVision(real);
   v.targetFps = S.settings.targetDetectFps;
   if (S.profile.fNorm && !v.simulated) v.fNorm = S.profile.fNorm;
   if (!v.simulated) {
@@ -194,9 +210,39 @@ async function ensureVision(onStatus) {
   return v;
 }
 
+// The same front camera, read by the hand model instead of the face model. Only the Finger Shooter uses it.
+async function ensureHands(onStatus) {
+  const v = S.settings.simulate ? (simHands ||= new SimHands()) : (realHands ||= new HandVision(video));
+  if (!v.simulated) {
+    if (!v.landmarker) onStatus?.('Loading the hand model (7.8 MB, only the first time)…');
+    await v.load();
+    onStatus?.('Starting the front camera…');
+    await v.startCamera();
+  }
+  v.start();
+  return v;
+}
+
+// The same front camera again, read by the body model, for the posture coach and the 3D twin.
+async function ensurePose(onStatus, { real = false } = {}) {
+  const v = S.settings.simulate && !real ? (simPose ||= new SimPose()) : (realPose ||= new PoseVision(video));
+  if (!v.simulated) {
+    if (!v.landmarker) onStatus?.('Loading the body model (9.4 MB, only the first time)…');
+    await v.load();
+    onStatus?.('Starting the front camera…');
+    await v.startCamera();
+  }
+  v.start();
+  return v;
+}
+
 function releaseVision() {
   realVision?.stopCamera();
   simVision?.stopCamera();
+  realHands?.stopCamera();
+  simHands?.stopCamera();
+  realPose?.stopCamera();
+  simPose?.stopCamera();
   if (realVision) realVision.mode = 'idle';
   if (simVision) simVision.mode = 'idle';
 }
@@ -208,7 +254,7 @@ function cameraError(err) {
   if (n === 'NotReadableError') return 'Another app is using the camera. Close it and try again.';
   if (n === 'NoWebGLError') return IN_APP ? 'Android System WebView has WebGL turned off, and the face model needs it. Update Android System WebView from the Play Store, or turn on simulated signals in Settings.' : 'This browser has WebGL turned off, and the face model needs it. Open Cooldown in Chrome, or turn on simulated signals in Settings.';
   if (n === 'NotSupportedError' || !window.isSecureContext) return 'The camera needs a secure page. Open Cooldown from its https:// address or from localhost.';
-  return `Camera tracking couldn't start (${err?.message || n || 'unknown error'}). The first start needs an internet connection to fetch the face model.`;
+  return `Camera tracking couldn't start (${err?.message || n || 'unknown error'}). The first start needs an internet connection to fetch the camera model.`;
 }
 
 // The phone's lean comes from the motion sensor; the simulator supplies its own.
@@ -221,24 +267,45 @@ function applySettings() {
 }
 
 // ---------- routing ----------
-const TAB = { home: 'home', play: 'play', test: 'body', body: 'body', bodyreport: 'body', reports: 'reports', report: 'reports', me: 'me', settings: 'me', family: 'me', proof: 'me', calibrate: 'me' };
+const TAB = { home: 'home', play: 'play', test: 'body', body: 'body', bodyreport: 'body', guard: 'guard', reports: 'reports', report: 'reports', checkup: 'reports', fit: 'body', lab: 'body', me: 'me', account: 'me', guide: 'me', settings: 'me', family: 'me', proof: 'me', calibrate: 'me' };
 const RENDER = {
   welcome: renderWelcome, calibrate: renderCalibrate, home: renderHome, play: renderPlay, test: renderTest,
   reports: renderReports, report: renderReport, me: renderMe, settings: renderSettings, family: renderFamily, proof: renderProof,
-  body: () => arcade.renderBody(), bodyreport: (id) => arcade.renderReport(id),
+  body: () => (arcade.renderBody(), fitTeasers()), bodyreport: (id) => arcade.renderReport(id),
+  guard: (arg) => guard.render(arg),
+  checkup: () => checkup.render(),
+  fit: (arg) => fit.render(arg),
+  lab: () => lab.render(),
+  account: (code) => checkup.renderAccount(code),
+  guide: () => showGuide($('#guideRoot'), { last: 'Done', onDone: () => (location.hash = '#/home') }),
 };
+
+// The posture coach's line on the Home and Body cards.
+async function fitTeasers() {
+  const t = await fit.teaser();
+  $$('.fit-teaser-text').forEach((el) => (el.textContent = t.text));
+  $$('.fit-teaser-sub').forEach((el) => (el.textContent = t.sub));
+}
 
 async function route() {
   let [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   if (!RENDER[name]) name = S.profile.onboarded ? 'home' : 'welcome';
-  if (!S.profile.onboarded && name !== 'welcome') name = 'welcome';
+  if (!S.profile.onboarded && name !== 'welcome') {
+    // The website's "Open Cooldown" link, tapped during the welcome guide: carry its code to the account step.
+    if (name === 'account' && arg) S.profile.welcomeStep = 4;
+    else arg = undefined;
+    name = 'welcome';
+  }
   if (S.profile.onboarded && name === 'welcome') name = 'home';
-  if (`#/${name}${arg ? `/${arg}` : ''}` !== location.hash) history.replaceState(null, '', `#/${name}${arg ? `/${arg}` : ''}`);
+  const shown = name === 'welcome' || name === 'account' ? '' : arg; // a connect code does not stay in the address
+  if (`#/${name}${shown ? `/${shown}` : ''}` !== location.hash) history.replaceState(null, '', `#/${name}${shown ? `/${shown}` : ''}`);
 
   if (S.route === 'calibrate' && name !== 'calibrate') leaveCalibrate();
   if (S.route === 'family' && name !== 'family') S.familyUnlocked = false;
   if (S.route !== 'report' || name !== 'report') S.reportLang = null;
+  if (S.route === 'guard' && name !== 'guard') guard.stopPoll();
   S.route = name;
+  guard.syncProfile(); // keeps the Guard's calibration in step with the app's (no-op in a browser)
 
   $$('.screen').forEach((el) => el.classList.toggle('active', el.dataset.screen === name));
   $$('.tabbar a').forEach((a) => {
@@ -258,16 +325,25 @@ async function route() {
 }
 
 // ---------- onboarding ----------
-let welcomeStep = 1;
-function renderWelcome() {
-  showWelcomeStep(welcomeStep);
+const WELCOME_STEPS = 5; // hello, how to use it, privacy, account, name and camera
+async function renderWelcome(code) {
   $('#wLang').value = S.settings.lang;
   $('#wName').value = S.profile.name;
+  await showWelcomeStep(S.profile.welcomeStep, code);
 }
-function showWelcomeStep(n) {
-  welcomeStep = n;
+async function showWelcomeStep(n, code) {
+  const { connected } = await checkup.status();
+  if (n === 4 && connected) n = n > S.profile.welcomeStep ? 5 : 3; // already done: step over it, either way
+  S.profile.welcomeStep = n;
   $$('.welcome-step').forEach((el) => (el.hidden = Number(el.dataset.step) !== n));
+  $('#wBar').hidden = n === 1;
+  $('#wProg').setAttribute('aria-valuenow', n);
+  $('#wProg .progress-bar').style.width = `${(100 * n) / WELCOME_STEPS}%`;
+  if (n === 2) showGuide($('#wGuide'), { onDone: ACTIONS.welcomeNext });
+  if (n === 4) checkup.welcomeConnect($('#wConnect'), ACTIONS.welcomeNext, code);
+  else $('#wConnect').innerHTML = '';
   window.scrollTo(0, 0);
+  await saveProfile();
 }
 function saveWelcomeFields() {
   S.profile.name = $('#wName').value.trim().slice(0, 30);
@@ -281,7 +357,18 @@ async function finishWelcome() {
   applySettings();
   location.hash = '#/calibrate';
 }
-ACTIONS.welcomeNext = () => showWelcomeStep(welcomeStep + 1);
+ACTIONS.welcomeNext = () => showWelcomeStep(Math.min(WELCOME_STEPS, S.profile.welcomeStep + 1));
+ACTIONS.welcomeBack = () => {
+  const card = S.profile.welcomeStep === 2 && $('#wGuide [data-guide=back]:not([disabled])');
+  if (card) card.click(); // one card back, within the guide
+  else showWelcomeStep(Math.max(1, S.profile.welcomeStep - 1));
+};
+/** The phone's back button during the welcome guide. */
+window.__welcomeBack = () => {
+  if (S.route !== 'welcome' || S.profile.welcomeStep <= 1) return false;
+  ACTIONS.welcomeBack();
+  return true;
+};
 ACTIONS.welcomeAllow = async (btn) => {
   saveWelcomeFields();
   const st = $('#wStatus');
@@ -464,6 +551,10 @@ function renderHome() {
   const hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   $('#homeDate').textContent = fmtDate(now, { weekday: 'long', day: 'numeric', month: 'long' });
   $('#homeHello').textContent = S.profile.name ? `${hello}, ${S.profile.name}` : hello;
+  guard.homeCard();
+  fitTeasers();
+  checkupTeaser('#homeCheckup');
+  renderStart();
 
   // Player Battery
   const e = refreshEnergy();
@@ -530,6 +621,24 @@ function renderHome() {
   if (best) $('#homeBestText').textContent = best;
 }
 
+/** The first things to do after installing, until they are done or hidden. */
+async function renderStart() {
+  const st = await checkup.status();
+  showStart([
+    { done: S.profile.calibrated, href: '#/calibrate', text: 'Calibrate the camera', sub: '15 seconds, for accurate readings' },
+    { done: st.connected, href: '#/account', text: 'Connect your account', sub: 'Save check-ups online, share with a doctor' },
+    ...(guard.isOn() ? [{ done: guard.isSetUp(), href: '#/guard', text: 'Choose apps for the Guard', sub: 'It watches your eyes and neck in them' }] : []),
+    { done: S.sessions.length > 0, href: '#/play', text: 'Play your first match', sub: 'One minute, with the coach watching' },
+    { done: st.checkups > 0, href: '#/checkup', text: 'Run your first health check-up', sub: 'Eyes, neck and sleep in two minutes' },
+  ], S.profile.startHidden);
+}
+ACTIONS.startHide = async () => {
+  S.profile.startHidden = true;
+  await saveProfile();
+  $('#homeStart').hidden = true;
+  toast('Hidden. You can read the guide again under Me.', 'ok');
+};
+
 // ---------- me: level, XP and badges ----------
 function avatarRing(name, level) {
   const size = 116;
@@ -551,6 +660,7 @@ function renderMe() {
   const name = S.profile.name || 'Player';
   $('#meAvatar').innerHTML = avatarRing(name, p.level);
   $('#meName').textContent = name;
+  checkup.status().then((st) => ($('#meAccount').textContent = st.connected ? 'My account and doctors' : 'Connect my account'));
   $('#meLevelName').textContent = `Level ${p.level.level} · ${p.level.name}`;
   $('#meXpWrap').setAttribute('aria-valuenow', p.level.pct);
   $('#meXpBar').style.width = '0%';
@@ -1141,6 +1251,7 @@ async function finishPvt(r) {
   }
   S.readiness.push(r);
   if (S.readiness.length > 400) S.readiness.splice(0, S.readiness.length - 400);
+  guard.reactionLabel(r.medianRT); // after a watched session, teaches StrainNet how tired the player really was
   await saveReadiness();
   S.lastPvt = r;
   renderTest();
@@ -1156,7 +1267,17 @@ ACTIONS.pvtCancel = async () => {
 };
 
 // ---------- reports ----------
+// The check-up card on Home and Reports: when the last one was, and the area most at risk.
+async function checkupTeaser(sel) {
+  const el = $(sel);
+  if (!el) return;
+  const t = await checkup.teaser();
+  el.querySelector('.checkup-teaser-text').textContent = t.text;
+  el.querySelector('.checkup-teaser-sub').textContent = t.sub;
+}
+
 function renderReports() {
+  checkupTeaser('#reportsCheckup');
   const wk = weeklySummary(S.sessions, S.readiness);
   const recent = S.sessions.slice(-10);
   $('#weekly').innerHTML = `<div class="card"><div class="card-body">
@@ -1522,24 +1643,35 @@ ACTIONS.aiDownload = async () => {
     txt.textContent = `The model couldn’t load: ${err.message}`;
   }
 };
-ACTIONS.exportData = () => {
+ACTIONS.exportData = async () => {
   const data = {
     app: 'Cooldown', version: APP_VERSION, exportedAt: new Date().toISOString(),
     note: 'Numbers only. Cooldown never stores camera frames.',
     settings: { ...S.settings, family: { ...S.settings.family, pinHash: S.settings.family.pinHash ? '(set)' : '' } },
-    profile: S.profile, sessions: S.sessions, readiness: S.readiness, body: S.body,
+    profile: S.profile, sessions: S.sessions, readiness: S.readiness, body: S.body, postureCoach: await fit.data(),
   };
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `cooldown-data-${dayKey(Date.now())}.json`);
 };
 ACTIONS.deleteAll = async () => {
   const ok = await confirmDialog({
     title: 'Delete everything?',
-    body: `This permanently deletes ${S.sessions.length} sessions, ${S.readiness.length} readiness tests, ${S.body.checks.length} Body Checks, your calibration and your settings from this phone. It can’t be undone.`,
+    body: `This permanently deletes ${S.sessions.length} sessions, ${S.readiness.length} readiness tests, ${S.body.checks.length} Body Checks, your health check-ups, your posture checks and plan, your calibration and your settings from this phone${(await checkup.status()).connected ? ', and your Cooldown Care account with every check-up saved in it. To keep the account, disconnect this phone first, under Me' : ''}. It can’t be undone.`,
     ok: 'Delete everything',
     danger: true,
   });
   if (!ok) return;
+  if (!(await checkup.forgetServer())) {
+    const anyway = await confirmDialog({
+      title: 'The server could not be reached',
+      body: 'Your account on the website could not be deleted. You can still sign in there and delete it yourself. Delete everything on this phone anyway?',
+      ok: 'Delete on this phone',
+      danger: true,
+    });
+    if (!anyway) return;
+  }
+  fit.clearReminders();
   await store.clearAll();
+  checkup.reset();
   location.hash = '#/welcome';
   location.reload();
 };
@@ -1548,11 +1680,12 @@ ACTIONS.privacy = () =>
     title: 'Privacy',
     body: `<ul class="mb-0 ps-3">
       <li>The front camera is read in memory, a few times a second, and each frame is dropped straight away. <b>No photo or video is stored or sent.</b></li>
-      <li>The face model and the coach run on this phone. Cooldown has no server and no account.</li>
+      <li>The face model and the coach run on this phone. They work without an account.</li>
       <li>Only numbers are saved, such as blinks a minute, and they’re encrypted on the phone.</li>
-      <li>Nothing is shared unless you tap Share and pick where it goes.</li>
+      <li>Nothing leaves the phone unless you tap Share and pick where it goes, or <b>connect an account</b>. Then each new check-up’s numbers and your answers are saved in your account on the Cooldown Care website, with your phone’s model. Only doctors you give your share code to can see them. You can turn saving off, disconnect, or delete the account at any time.</li>
+      <li>The posture coach reads your body the same way and keeps only angles. If you <b>ask an AI for a plan</b>, those angles and the answers you picked go to the AI service you chose, never a picture or your name. The app shows you exactly what it sends first.</li>
       <li>Export or delete everything in Settings.</li>
-      <li>Cooldown is a wellness coach, not a medical device.</li></ul>`,
+      <li>Cooldown is a wellness coach and screening aid, not a medical device.</li></ul>`,
     ok: 'Close',
     cancel: '',
   });
@@ -1723,7 +1856,7 @@ async function init() {
   S.body = { plays: Array.isArray(body.plays) ? body.plays : [], checks: Array.isArray(body.checks) ? body.checks : [] };
   S.game = new AimTrainer($('#gameCanvas'));
   arcade = createArcade({
-    S, ACTIONS, saveBody, saveSettings, celebrate, ensureVision, releaseVision, cameraError, hudOpts,
+    S, ACTIONS, saveBody, saveSettings, celebrate, ensureVision, ensureHands, releaseVision, cameraError, hudOpts,
     progressNow: () => refreshProgress(),
     finishProgress: async (before) => {
       const after = refreshProgress();
@@ -1733,10 +1866,15 @@ async function init() {
     },
     rerender: () => route(),
   });
+  guard = createGuard({ S, ACTIONS });
+  checkup = createCheckup({ S, ACTIONS });
+  fit = createFit({ S, ACTIONS, ensurePose, releaseVision, cameraError });
+  lab = createLab({ S, ACTIONS, ensureVision, ensurePose, releaseVision, cameraError });
   S.matchModal = new Modal($('#matchModal'));
   applySettings();
   bindEvents();
   await route();
+  checkup.sendQueued(true); // check-ups that could not be saved online earlier
   const splash = $('#splash');
   splash?.classList.add('gone');
   setTimeout(() => splash?.remove(), 400);

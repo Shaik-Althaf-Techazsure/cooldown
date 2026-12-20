@@ -19,10 +19,12 @@ android {
 
     defaultConfig {
         applicationId = 'app.cooldown.coach'
-        minSdk = 26
+        minSdk = 28
         targetSdk = 34
         versionCode = appVersion[1].toInteger() * 10000 + appVersion[2].toInteger() * 100 + appVersion[3].toInteger()
         versionName = "${appVersion[1]}.${appVersion[2]}.${appVersion[3]}"
+        // Phones are arm64. The emulator for testing is x86_64, so debug builds carry both.
+        ndk { abiFilters 'arm64-v8a' }
     }
 
     signingConfigs {
@@ -42,6 +44,7 @@ android {
             signingConfig = keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
         debug {
+            ndk { abiFilters 'arm64-v8a', 'x86_64' }
             applicationIdSuffix = '.debug'
             versionNameSuffix = '-debug'
         }
@@ -62,17 +65,27 @@ android {
         }
     }
 
+    // MediaPipe's native library (17 MB) is compressed in the APK: about 9 MB less to download.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
+
     // The face model and the WebAssembly engine are already compressed; storing them as is loads them faster.
     androidResources {
         noCompress += ['task', 'wasm', 'woff2', 'png']
     }
 }
 
+dependencies {
+    // The Guard runs Google's face model natively, so it can watch while another app is on screen.
+    implementation 'com.google.mediapipe:tasks-vision:1.4.0'
+}
+
 // Copies the web app into the APK's assets as www/, with the CDN links pointed at the bundled copies in vendor/.
 def syncWeb = tasks.register('syncWeb', Sync) {
     def vendor = file("$webRoot/vendor")
     doFirst {
-        if (!file("$vendor/face_landmarker.task").exists()) {
+        if (["face_landmarker", "hand_landmarker", "pose_landmarker_full"].any { !file("$vendor/${it}.task").exists() }) {
             throw new GradleException('vendor/ is missing. Run: sh scripts/vendor.sh (from the cooldown-app folder)')
         }
     }

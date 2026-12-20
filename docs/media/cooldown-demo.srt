@@ -1,267 +1,187 @@
 1
-00:00:01,400 --> 00:00:04,705
-India has about 555 million gamers,
+00:00:01,170 --> 00:00:04,680
+Your phone tracks its own battery to the last percent.
 
 2
-00:00:04,725 --> 00:00:06,675
-and most of them play on a phone,
-
-3
-00:00:06,695 --> 00:00:09,377
-for hours, often late into the night.
-
-4
-00:00:09,699 --> 00:00:12,155
-Your phone tracks its own battery to the last
-
-5
-00:00:12,175 --> 00:00:13,229
-percent.
-
-6
-00:00:13,543 --> 00:00:15,588
+00:00:04,700 --> 00:00:06,500
 Nobody tracks the player.
 
+3
+00:00:07,240 --> 00:00:11,100
+Meet Cooldown, an AI health coach for mobile gamers.
+
+4
+00:00:11,120 --> 00:00:13,570
+Everything you will see is a real recording:
+
+5
+00:00:13,590 --> 00:00:15,910
+a real person, on a real phone.
+
+6
+00:00:16,650 --> 00:00:20,090
+While you play, the front camera reads your blinks,
+
 7
-00:00:17,020 --> 00:00:19,028
-Long sessions bring eye strain,
+00:00:20,110 --> 00:00:22,140
+your distance and your neck angle.
 
 8
-00:00:19,048 --> 00:00:20,266
-a bent text neck,
+00:00:22,160 --> 00:00:24,630
+Come too close, and it tells you.
 
 9
-00:00:20,286 --> 00:00:22,012
-the screen held too close,
+00:00:25,370 --> 00:00:26,350
+When the match ends,
 
 10
-00:00:22,032 --> 00:00:24,490
-and reactions that slowly fade.
+00:00:26,370 --> 00:00:27,310
+never in the middle,
 
 11
-00:00:24,788 --> 00:00:28,024
-Screen-time limits only count minutes and nag.
+00:00:27,330 --> 00:00:28,740
+you take a short break.
 
 12
-00:00:28,338 --> 00:00:31,433
-They never see how the player is actually doing.
-
-13
-00:00:32,880 --> 00:00:34,086
-Meet Cooldown:
-
-14
-00:00:34,106 --> 00:00:36,268
-an on-device AI health coach,
-
-15
-00:00:36,288 --> 00:00:39,123
-built to live inside iQOO Game Mode.
-
-16
-00:00:39,434 --> 00:00:41,371
-It gives you a battery of your own,
-
-17
-00:00:41,391 --> 00:00:43,342
-right next to the phone's.
-
-18
-00:00:44,750 --> 00:00:48,822
-First, a fifteen-second calibration learns your relaxed blink rate
-
-19
-00:00:48,842 --> 00:00:50,485
-and upright pose.
-
-20
-00:00:50,809 --> 00:00:52,428
-Then, while you play,
-
-21
-00:00:52,448 --> 00:00:54,833
-the front camera tracks five signals:
-
-22
-00:00:54,853 --> 00:00:57,109
-blinks, eyes closed, distance,
-
-23
-00:00:57,129 --> 00:00:59,610
-neck angle and reaction speed.
-
-24
-00:00:59,924 --> 00:01:02,476
-Strain drains your battery faster.
-
-25
-00:01:03,890 --> 00:01:05,037
-When a match ends,
-
-26
-00:01:05,057 --> 00:01:06,700
-never in the middle of one,
-
-27
-00:01:06,720 --> 00:01:08,942
-Cooldown calls a short break.
-
-28
-00:01:09,265 --> 00:01:11,603
+00:00:28,760 --> 00:00:31,210
 Look far away, reset your neck,
 
-29
-00:01:11,623 --> 00:01:13,007
+13
+00:00:31,230 --> 00:00:32,330
 blink slowly.
 
+14
+00:00:32,350 --> 00:00:33,820
+The camera checks each step,
+
+15
+00:00:33,840 --> 00:00:35,430
+and you are recharged.
+
+16
+00:00:36,170 --> 00:00:39,880
+On Android, the Guard does this in the apps you choose.
+
+17
+00:00:39,900 --> 00:00:41,650
+Here it is over YouTube.
+
+18
+00:00:41,670 --> 00:00:44,110
+A small chip shows your minutes,
+
+19
+00:00:44,130 --> 00:00:45,750
+your blinks and your distance,
+
+20
+00:00:45,770 --> 00:00:48,450
+and warns you when you are too close.
+
+21
+00:00:49,190 --> 00:00:52,200
+Some of our body games need no touch at all.
+
+22
+00:00:52,220 --> 00:00:54,452
+Snap two fingers to shoot.
+
+23
+00:00:54,472 --> 00:00:56,471
+Glance to steer the snake.
+
+24
+00:00:56,491 --> 00:00:58,821
+Turn your head to catch the lights.
+
+25
+00:00:59,561 --> 00:01:02,151
+Now stand back, and meet your 3D twin.
+
+26
+00:01:02,171 --> 00:01:04,291
+It copies every move you make,
+
+27
+00:01:04,311 --> 00:01:07,211
+live, from one ordinary phone camera.
+
+28
+00:01:07,231 --> 00:01:09,131
+Then it plays you back in 3D.
+
+29
+00:01:09,871 --> 00:01:12,701
+The posture coach looks at you from the front,
+
 30
-00:01:13,321 --> 00:01:15,270
-The camera confirms each step,
+00:01:12,721 --> 00:01:13,811
+then from the side,
 
 31
-00:01:15,290 --> 00:01:17,335
-and your battery recharges.
+00:01:13,831 --> 00:01:15,921
+and tells you how you stand.
 
 32
-00:01:18,760 --> 00:01:21,429
-Then the coach explains your session in English,
+00:01:16,661 --> 00:01:17,981
+From your posture numbers,
 
 33
-00:01:21,449 --> 00:01:24,921
-Hindi or Hinglish, and sets your next break.
+00:01:18,001 --> 00:01:21,641
+an AI model writes your week of exercise.
 
 34
-00:01:25,231 --> 00:01:26,968
-Healthy habits earn XP,
+00:01:21,661 --> 00:01:24,251
+The app checks every line before you see it.
 
 35
-00:01:26,988 --> 00:01:29,741
-levels and badges, not hours played.
+00:01:24,991 --> 00:01:26,963
+Then it coaches you live.
 
 36
-00:01:31,180 --> 00:01:32,292
-To keep it fun,
+00:01:26,983 --> 00:01:28,373
+It tells you where to stand,
 
 37
-00:01:32,312 --> 00:01:34,721
-the Body tab turns a check-up into seven quick
+00:01:28,393 --> 00:01:29,733
+shows you the move,
 
 38
-00:01:34,741 --> 00:01:36,089
-games, for your eyes,
+00:01:29,753 --> 00:01:31,782
+and counts every good one.
 
 39
-00:01:36,109 --> 00:01:38,790
-ears, hands, brain, neck and lungs,
+00:01:32,522 --> 00:01:35,052
+After each session you get a report,
 
 40
-00:01:38,810 --> 00:01:40,818
-using the screen, speakers,
+00:01:35,072 --> 00:01:37,978
+in English, Hindi or Hinglish,
 
 41
-00:01:40,838 --> 00:01:44,486
-touch, motion sensor, camera and microphone.
+00:01:37,998 --> 00:01:40,048
+and it can read it aloud.
 
 42
-00:01:45,910 --> 00:01:47,364
-In about four minutes,
+00:01:40,818 --> 00:01:43,491
+All the camera work runs on the phone.
 
 43
-00:01:47,384 --> 00:01:48,850
-you get a Body Report:
+00:01:43,511 --> 00:01:45,861
+No picture is ever saved or sent.
 
 44
-00:01:48,870 --> 00:01:50,524
-a score for every part,
+00:01:45,881 --> 00:01:47,941
+And our own small model,
 
 45
-00:01:50,544 --> 00:01:52,541
-what it means, one tip each,
+00:01:47,961 --> 00:01:50,941
+StrainNet, predicts when you need a break.
 
 46
-00:01:52,561 --> 00:01:55,208
-and how you've changed since last time.
-
-47
-00:01:56,630 --> 00:01:58,946
-Here is the AI inside.
-
-48
-00:01:59,257 --> 00:02:03,140
-A face landmark model tracks 478 points,
-
-49
-00:02:03,160 --> 00:02:06,430
-including both irises, fifteen times a second,
-
-50
-00:02:06,450 --> 00:02:07,835
-all on the phone.
-
-51
-00:02:08,148 --> 00:02:11,208
-Calibration tunes every threshold to you.
-
-52
-00:02:11,521 --> 00:02:13,918
-A governor slows the checks if the game's frame
-
-53
-00:02:13,938 --> 00:02:15,240
-rate drops.
-
-54
-00:02:15,554 --> 00:02:18,376
-And a small on-device language model can turn your
-
-55
-00:02:18,396 --> 00:02:20,712
-numbers into natural coaching.
-
-56
-00:02:22,130 --> 00:02:23,596
-On the iQOO 16,
-
-57
-00:02:23,616 --> 00:02:25,695
-these models move to the NPU,
-
-58
-00:02:25,715 --> 00:02:28,090
-keeping the GPU free for the game.
-
-59
-00:02:28,401 --> 00:02:29,206
-The target:
-
-60
-00:02:29,226 --> 00:02:31,341
-under one percent frame-rate cost,
-
-61
-00:02:31,361 --> 00:02:33,984
-at 165 hertz.
-
-62
-00:02:35,390 --> 00:02:37,363
-No camera frame is ever stored,
-
-63
-00:02:37,383 --> 00:02:39,262
-and nothing leaves the phone.
-
-64
-00:02:39,573 --> 00:02:41,995
-It's pure software, so it can ship as a
-
-65
-00:02:42,015 --> 00:02:43,540
-Game Mode update.
-
-66
-00:02:43,878 --> 00:02:46,253
+00:01:51,681 --> 00:01:53,761
 iQOO already cools the phone.
 
-67
-00:02:46,566 --> 00:02:48,517
+47
+00:01:53,781 --> 00:01:55,621
 Cooldown cools the player.

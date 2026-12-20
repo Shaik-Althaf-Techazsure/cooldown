@@ -123,6 +123,41 @@ export class Sfx {
     this.tone(784, { dur: 0.1, type: 'triangle', gain: 0.09 });
     this.tone(1175, { dur: 0.22, type: 'triangle', gain: 0.09, at: 0.09 });
   }
+  // A short burst of noise, for shots, pops and crunches.
+  noise({ dur = 0.15, gain = 0.2, from = 4000, to = 300, at = 0 } = {}) {
+    if (!this.on) return;
+    const c = this.unlock();
+    if (!c) return;
+    if (!this._noise) {
+      this._noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const d = this._noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = c.currentTime + at;
+    const s = c.createBufferSource();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    s.buffer = this._noise;
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(c.destination);
+    s.start(t, Math.random() * 0.5, dur + 0.05);
+  }
+  shot() {
+    this.noise({ dur: 0.18, gain: 0.35, from: 6000, to: 250 });
+    this.tone(170, { dur: 0.14, type: 'sine', gain: 0.28, slide: 45 });
+  }
+  pop() {
+    this.noise({ dur: 0.07, gain: 0.3, from: 8000, to: 1200 });
+    this.tone(900, { dur: 0.08, type: 'triangle', gain: 0.1, slide: 300 });
+  }
+  eat() {
+    this.noise({ dur: 0.05, gain: 0.12, from: 3000, to: 900 });
+    this.tone(440, { dur: 0.09, type: 'triangle', gain: 0.1, slide: 880 });
+  }
   win() {
     [523, 659, 784, 1047].forEach((f, i) => this.tone(f, { dur: 0.2, type: 'triangle', gain: 0.08, at: i * 0.09 }));
   }
@@ -243,6 +278,32 @@ export class Fx {
       g.clearRect(0, 0, this.c.width, this.c.height);
     }
   }
+}
+
+// Sizes a canvas to its box on screen and returns [context, width, height] in CSS pixels.
+export function fitCanvas(c, dpr = Math.min(2, window.devicePixelRatio || 1)) {
+  const w = Math.round(c.clientWidth * dpr);
+  const h = Math.round(c.clientHeight * dpr);
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, c.clientWidth, c.clientHeight];
+}
+
+// Draws the tracker's camera view into a small canvas.
+export function drawCam(v, cam, opts) {
+  if (!cam.clientWidth) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(cam.clientWidth * dpr);
+  const h = Math.round(cam.clientHeight * dpr);
+  if (cam.width !== w || cam.height !== h) {
+    cam.width = w;
+    cam.height = h;
+  }
+  v.drawPreview(cam, opts);
 }
 
 // Shakes an element briefly, for a miss.

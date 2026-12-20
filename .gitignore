@@ -29,3 +29,20 @@ android/local.properties
 android/keystore.properties
 *.jks
 *.keystore
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Cooldown Care server: secrets and local databases
+server/.env
+server/.env.new
+server/.env.live
+*.db
+__pycache__/
+.pytest_cache/
+
+# CEW is research-use only: per-photo scores name its files, so they stay local
+ml/eyes/scores_cew*.csv
+# Survey workbooks: one holds participants' names.
+*.xlsx

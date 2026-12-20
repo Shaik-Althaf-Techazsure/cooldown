@@ -2,6 +2,7 @@
 // Each frame is read in memory, turned into a few numbers, and dropped. No frame is stored or sent.
 import { CDN, IRIS_MM, DEFAULT_FNORM } from './config.js';
 import { drawVisionHud } from './overlay.js';
+import { eyeGaze, mouthShape } from './arcade/gestures.js';
 
 // Face oval landmark indices, for drawing the outline in previews.
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149,
@@ -11,6 +12,7 @@ const EYES = [
   [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
   [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
 ];
+const LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
 const DEG = 180 / Math.PI;
 
 export class Vision {
@@ -67,22 +69,26 @@ export class Vision {
     this.status = 'loading';
     const mod = await import(`${CDN.tasksVision}/vision_bundle.mjs`);
     const fileset = await mod.FilesetResolver.forVisionTasks(`${CDN.tasksVision}/wasm`);
-    const options = (delegate) => ({
+    this._onCpu = () => this._create(mod, fileset, 'CPU');
+    try {
+      this.landmarker = await this._create(mod, fileset, 'GPU');
+      this.delegate = 'GPU';
+    } catch (err) {
+      console.warn('GPU delegate failed, using CPU', err);
+      this.landmarker = await this._onCpu();
+      this.delegate = 'CPU';
+    }
+    this.status = 'ready';
+  }
+
+  _create(mod, fileset, delegate) {
+    return mod.FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: CDN.faceModel, delegate },
       runningMode: 'VIDEO',
       numFaces: 1,
       outputFaceBlendshapes: true,
       outputFacialTransformationMatrixes: true,
     });
-    try {
-      this.landmarker = await mod.FaceLandmarker.createFromOptions(fileset, options('GPU'));
-      this.delegate = 'GPU';
-    } catch (err) {
-      console.warn('GPU delegate failed, using CPU', err);
-      this.landmarker = await mod.FaceLandmarker.createFromOptions(fileset, options('CPU'));
-      this.delegate = 'CPU';
-    }
-    this.status = 'ready';
   }
 
   async startCamera() {
@@ -108,6 +114,8 @@ export class Vision {
   start() {
     if (this.running || !this.landmarker || !this.stream) return;
     this.running = true;
+    this._emptySince = null;
+    this._tries = 0;
     this._schedule();
   }
 
@@ -152,6 +160,8 @@ export class Vision {
       for (const fn of this.listeners) fn(s);
       return;
     }
+    if ((result.faceLandmarks || result.landmarks)?.length) this._proved = true;
+    else if (!this._proved && this.delegate === 'GPU') this._doubt(ts);
     const dt = performance.now() - t0;
     this.stats.inferMs = this.stats.inferMs ? this.stats.inferMs * 0.9 + dt * 0.1 : dt;
     this.stats.frames++;
@@ -161,6 +171,35 @@ export class Vision {
     const sample = this._toSample(result, ts);
     this.last = sample;
     for (const fn of this.listeners) fn(sample);
+  }
+
+  // Some graphics drivers run the model without an error but never find anything. While the GPU has not found a
+  // single face (or hand), the processor looks at a frame now and then; if it finds one, it takes over.
+  async _doubt(ts) {
+    this._emptySince ??= ts;
+    this._tries ??= 0;
+    if (this._checking || this._tries >= 5 || ts - this._emptySince < 2500) return;
+    this._checking = true;
+    this._tries++;
+    let cpu = null;
+    try {
+      cpu = await this._onCpu();
+      if (this._proved || !this.running || !this.video.videoWidth) return;
+      const r = cpu.detectForVideo(this.video, ++this._lastTs);
+      if (!(r.faceLandmarks || r.landmarks)?.length) return;
+      console.warn('The GPU finds nothing, but the processor does: using the processor');
+      const gpu = this.landmarker;
+      this.landmarker = cpu;
+      this.delegate = 'CPU';
+      cpu = null;
+      gpu.close();
+    } catch (err) {
+      console.warn('Processor check failed', err);
+    } finally {
+      cpu?.close();
+      this._emptySince = null;
+      this._checking = false;
+    }
   }
 
   _toSample(res, t) {
@@ -184,6 +223,9 @@ export class Vision {
       bs.eyeLookOutLeft ?? 0, bs.eyeLookOutRight ?? 0, bs.eyeLookInLeft ?? 0,
       bs.eyeLookInRight ?? 0, bs.eyeLookUpLeft ?? 0, bs.eyeLookUpRight ?? 0,
     );
+
+    s.gaze = eyeGaze(lm, vw, vh, bs);
+    s.mouth = mouthShape(lm, vw, vh, bs);
 
     // Viewing distance from the iris: its width is nearly the same in everyone (about 11.7 mm).
     if (lm.length > 477) {
@@ -237,7 +279,7 @@ export class Vision {
 
   // Draws the camera view, mirrored like a selfie, with what the model sees: the face outline,
   // a light mesh of landmarks, the eyelids and irises, and live tags from the latest reading.
-  drawPreview(canvas, { mesh = true, hud = {} } = {}) {
+  drawPreview(canvas, { mesh = true, hud = {}, lips = null } = {}) {
     const v = this.video;
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
@@ -286,6 +328,12 @@ export class Vision {
       loop(FACE_OVAL);
       ctx.strokeStyle = '#eef3f5';
       EYES.forEach(loop);
+      if (lips) {
+        ctx.strokeStyle = lips; // the breathing game: the mouth, in a colour that shows what it sees
+        ctx.lineWidth = lw * 2.2;
+        loop(LIPS);
+        ctx.lineWidth = lw;
+      }
       if (lm.length > 477) {
         ctx.strokeStyle = '#ff7a50';
         for (const [c, a, b] of [[468, 469, 471], [473, 474, 476]]) {

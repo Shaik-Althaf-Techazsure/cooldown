@@ -1,0 +1,33 @@
+{
+  "model": "StrainNet v0",
+  "trained_on": "simulated sessions (sim.py): 1,600 training, 300 validation, 400 test, all different people",
+  "samples": {
+    "train": 197038,
+    "validation": 38067,
+    "test": 51099
+  },
+  "parameters": 4324,
+  "mae": {
+    "eye": 2.8,
+    "neck": 3.71,
+    "fatigue": 3.86,
+    "minutes_to_break": 7.99
+  },
+  "baseline_mae": {
+    "eye": 7.49,
+    "neck": 9.56,
+    "fatigue": 13.38,
+    "minutes_to_break": 29.64
+  },
+  "baselines": {
+    "eye": "rule engine alone",
+    "neck": "rule engine alone",
+    "fatigue": "one average guess",
+    "minutes_to_break": "fixed 20-minute reminder"
+  },
+  "break_due_within_5_min": {
+    "precision": 0.913,
+    "recall": 0.732
+  },
+  "note": "Scores are on simulated people. Real-phone scores come from check-ins and reaction tests."
+}

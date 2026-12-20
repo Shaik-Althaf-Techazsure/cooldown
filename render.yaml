@@ -1,0 +1,29 @@
+# Render blueprint for Cooldown Care (the doctors' server). New → Blueprint → this repository.
+# Set DOCTOR_SIGNUP_CODE in the dashboard after the first deploy; share it only with clinicians.
+services:
+  - type: web
+    name: cooldown-care
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cooldown-care-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DOCTOR_SIGNUP_CODE
+        sync: false
+      # Optional: AI summaries for demo patients (server/README.md). Leave the key empty to keep them off.
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://creditclaim.reskilll.com/llm
+      - key: AI_MODEL
+        value: deepseek/deepseek-v4-pro
+databases:
+  - name: cooldown-care-db
+    databaseName: cooldown
+    user: cooldown

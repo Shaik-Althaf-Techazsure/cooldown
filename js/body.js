@@ -1,4 +1,5 @@
-// Body Check: seven short games, each working one part of the body, and the report they add up to.
+// The Body games, each working one part of the body. Eight of them make up the Body Check and its report; the three
+// hands-free ones (extra: true) are played with fingers in the air, the eyes or the breath, on their own.
 // Scores run from 0 to 100. They are fitness check-ins for habits and fun, not medical tests:
 // phone speakers, microphones, cameras and sensors all vary.
 import { dayKey } from './energy.js';
@@ -18,12 +19,17 @@ export const NEEDS = {
   motion: ['bi-phone', 'Motion sensor'],
   camera: ['bi-camera-video', 'Front camera'],
   mic: ['bi-mic-fill', 'Microphone'],
+  micHelps: ['bi-mic', 'Microphone helps'],
 };
 
 export const GAMES = [
   {
     id: 'edge', organ: 'eyes', name: 'Edge Sight', icon: 'bi-eye-fill', tests: 'Side vision and contrast', needs: [], seconds: 30,
     how: ['Keep your eyes on the dot in the middle.', 'A faint flash appears near an edge for a split second.', 'Tap the ring where it flashed. Every hit makes the next flash fainter.'],
+  },
+  {
+    id: 'blink', organ: 'eyes', name: 'Blink Coach', icon: 'bi-droplet-half', tests: 'Complete blinks', needs: ['camera'], seconds: 60,
+    how: ['First, look at the screen as you normally would for 20 seconds. The camera checks whether your blinks close all the way.', 'Then 10 guided blinks: at the low note, close your eyes fully and squeeze gently.', 'Open them at the chime. Keep the sound on; the phone buzzes too.'],
   },
   {
     id: 'sweep', organ: 'ears', name: 'Sound Sweep', icon: 'bi-soundwave', tests: 'Hearing range and left–right balance', needs: ['earphones'], seconds: 45,
@@ -49,7 +55,21 @@ export const GAMES = [
     id: 'balloon', organ: 'lungs', name: 'Breath Balloon', icon: 'bi-balloon-fill', tests: 'Breath control', needs: ['mic'], seconds: 35,
     how: ['Stay quiet for a moment while it listens to the room.', 'Take a deep breath, then say a steady “aaah” for as long as you can.', 'The balloon grows while your voice holds.'],
   },
+  {
+    id: 'shoot', organ: 'hands', name: 'Finger Shooter', icon: 'bi-bullseye', tests: 'Finger aim and speed', needs: ['camera'], seconds: 60, extra: true,
+    how: ['Prop the phone up, or hold it in one hand. Hold two fingers of the other hand up to the front camera, like a V.', 'Move them to aim.', 'Snap the two fingers shut to shoot. Don’t touch the screen.'],
+  },
+  {
+    id: 'snake', organ: 'eyes', name: 'Eye Snake', icon: 'bi-arrows-move', tests: 'Eye movement in four directions', needs: ['camera'], seconds: 80, extra: true,
+    how: ['Hold the phone at eye level and keep your head still.', 'First, look left, right, up and down when asked, well past the edge of the phone.', 'Then glance past an edge to turn the snake, and look back. Eat the apples.'],
+  },
+  {
+    id: 'blow', organ: 'lungs', name: 'Blow Up', icon: 'bi-wind', tests: 'Breathing in and blowing out', needs: ['camera', 'micHelps'], seconds: 60, extra: true,
+    how: ['Keep your whole face in the camera picture.', 'Breathe in with your mouth open.', 'Then round your lips and blow, long and steady. The balloon fills while you blow. Three breaths.', 'Stop if you feel dizzy.'],
+  },
 ];
+// The games that make up a Body Check.
+export const CHECK_GAMES = GAMES.filter((g) => !g.extra);
 export const game = (id) => GAMES.find((g) => g.id === id);
 
 // Piecewise-linear scoring curve. Points are [x, score] with x ascending.
@@ -117,6 +137,28 @@ export const SCORE = {
     [curve(m.seconds, [[0, 0], [3, 10], [6, 30], [10, 55], [15, 78], [20, 92], [25, 100]]), 0.8],
     [m.seconds >= 2 ? curve(m.steadyCv, [[0.08, 100], [0.15, 85], [0.25, 62], [0.4, 35], [0.7, 10]]) : null, 0.2],
   ]),
+  // Mostly the guided blinks (a part-way one earns a little); the share of normal blinks that closed fully
+  // counts for a fifth, when at least 3 were seen.
+  blink: (m) => mix([
+    [m.reps ? (100 * (m.complete + 0.4 * m.partial)) / m.reps : null, 0.8],
+    [m.baseBlinks >= 3 ? curve(m.baseComplete, [[0, 10], [0.25, 45], [0.5, 75], [0.75, 92], [0.9, 100]]) : null, 0.2],
+  ]),
+  shoot: (m) => mix([
+    [m.targets ? curve(m.hits / m.targets, [[0, 0], [0.3, 25], [0.6, 55], [0.85, 85], [1, 100]]) : 0, 0.5],
+    [m.shots ? curve(m.accuracy, [[0, 0], [0.3, 30], [0.6, 65], [0.85, 90], [1, 100]]) : 0, 0.25],
+    [m.hits ? curve(m.avgMs, [[1100, 100], [1600, 85], [2200, 60], [3000, 35], [4200, 10]]) : 0, 0.25],
+  ]),
+  // Directions that could not be told from looking straight ahead may be the camera's fault, so they count for little.
+  snake: (m) => mix([
+    [curve(m.apples, [[0, 0], [3, 25], [8, 55], [14, 80], [20, 100]]), 0.8],
+    [(100 * m.ways) / 4, 0.1],
+    [curve(m.bites, [[0, 100], [3, 50], [6, 0]]), 0.1],
+  ]),
+  blow: (m) => mix([
+    [curve(m.best, [[0, 0], [2, 20], [4, 45], [7, 72], [9, 85], [12, 100]]), 0.6],
+    [(100 * m.blows) / m.breaths, 0.2],
+    [(100 * m.breathsIn) / m.breaths, 0.2],
+  ]),
 };
 export const scoreGame = (id, m) => (m ? SCORE[id]?.(m) ?? null : null);
 
@@ -145,11 +187,17 @@ export function overallScore(organs) {
 }
 
 // One game a day earns double XP. The same game for everyone on the same day.
+// Blink Coach joined the rotation on ROTATION_8_FROM. Earlier days keep the seven-game rotation, so XP
+// already earned on a past day's challenge never changes.
+const ROTATION_7 = ['edge', 'sweep', 'storm', 'memory', 'clash', 'pilot', 'balloon'];
+const ROTATION_8_FROM = '2026-12-18';
+const ROTATION_11_FROM = '2026-12-21'; // the three hands-free games join
 export function dailyGame(now = Date.now()) {
   const key = dayKey(now);
   let h = 7;
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return GAMES[h % GAMES.length].id;
+  const ids = key < ROTATION_8_FROM ? ROTATION_7 : (key < ROTATION_11_FROM ? CHECK_GAMES : GAMES).map((g) => g.id);
+  return ids[h % ids.length];
 }
 
 // ---------- words for the result screens and the report ----------
@@ -176,9 +224,41 @@ export function metricRows(id, m) {
       return [['Turn left / right', `${fmtDeg(m.left)} / ${fmtDeg(m.right)}`], ['Look up / down', `${fmtDeg(m.up)} / ${fmtDeg(m.down)}`], ['Orbs caught', `${m.orbs} of ${m.orbsTotal}`]];
     case 'balloon':
       return [['Longest steady “aaah”', sec(m.seconds)], ['Steadiness', m.steadyCv == null ? '–' : m.steadyCv <= 0.15 ? 'very steady' : m.steadyCv <= 0.3 ? 'steady' : 'wobbly']];
+    case 'blink':
+      return [
+        ['Guided blinks complete', `${m.complete} of ${m.reps}`],
+        ['Part-way or too quick', String(m.partial)],
+        ['Missed', String(m.missed)],
+        ['Normal blinks that closed fully', m.baseBlinks ? `${m.baseFull} of ${m.baseBlinks}` : 'none seen'],
+        ['Normal blinks a minute', m.ratePerMin != null ? String(Math.round(m.ratePerMin)) : '–'],
+      ];
+    case 'shoot':
+      return [['Targets hit', `${m.hits} of ${m.targets}`], ['Shots on target', m.shots ? `${Math.round(100 * m.accuracy)}%` : '–'], ['Time to hit', m.avgMs ? sec(m.avgMs / 1000) : '–']];
+    case 'snake':
+      return [['Apples eaten', String(m.apples)], ['Turns made with your eyes', String(m.turns)], ['Directions read clearly', `${m.ways} of 4`], ['Tail bites', String(m.bites)]];
+    case 'blow':
+      return [
+        ['Longest blow', sec(m.best)], ['Blows seen', `${m.blows} of ${m.breaths}`], ['Breaths in seen', `${m.breathsIn} of ${m.breaths}`],
+        ['Air heard while blowing', m.heard == null ? 'microphone off' : m.heard >= 0.6 ? 'yes' : m.heard >= 0.25 ? 'some of the time' : 'hardly any'],
+      ];
     default:
       return [];
   }
+}
+
+// A few words under a game's result, for numbers that need context. Null for games that need none.
+export function gameNote(id, m) {
+  if (id === 'blow' && m) return 'The camera sees your lips, not the air, so this times how long you kept blowing. It is a breathing exercise, not a lung test.';
+  if (id === 'snake' && m) return 'Phone cameras read left and right better than up and down. Good light and a steady head help. This is eye-movement practice, not an eye test.';
+  if (id !== 'blink' || !m) return null;
+  const lead = m.baseBlinks >= 3 && m.baseComplete < 0.5 ? `${m.basePartial} of your ${m.baseBlinks} normal blinks closed only part-way. ` : '';
+  return `${lead}A complete blink spreads a fresh, even layer of tears over the eye; a part-way blink leaves the lower part uncovered, so it dries out sooner. Most people blink less often and less fully while looking at a screen. A habit check, not a diagnosis. Sources: Portello et al., Optometry and Vision Science, 2013; blink exercises, Kim et al., Contact Lens & Anterior Eye, 2021.`;
+}
+
+function blinkMeaning(m) {
+  if (m.baseBlinks >= 3 && m.baseComplete < 0.5) return 'Most of your normal blinks closed only part-way. That is common while looking at a screen, and it lets the tear film dry out between blinks.';
+  if (m.baseBlinks >= 3) return 'Most of your normal blinks closed all the way, which keeps a fresh layer of tears over the eye.';
+  return 'A complete blink spreads a fresh layer of tears over the eye.';
 }
 const fmtDeg = (d) => (d == null ? '–' : `${Math.round(d)}°`);
 
@@ -188,14 +268,26 @@ export function organNote(id, results) {
   switch (id) {
     case 'eyes': {
       const m = r('edge');
-      if (!m) return null;
-      const s = results.edge.score;
-      return {
-        headline: `Caught flashes in ${m.zones} of 8 directions, down to ${pct(m.threshold)} brightness.`,
-        meaning: s >= 70 ? 'Sharp side vision and contrast on a phone screen.'
+      const b = r('blink');
+      if (!m && !b) return null;
+      const s = results.edge?.score;
+      const headline = [];
+      const meaning = [];
+      if (m) {
+        headline.push(`Caught flashes in ${m.zones} of 8 directions, down to ${pct(m.threshold)} brightness.`);
+        meaning.push(s >= 70 ? 'Sharp side vision and contrast on a phone screen.'
           : s >= 45 ? 'Fair. Tired eyes, glare and smudged glasses all lower this.'
-            : 'Low today. Try again in good light. If your side vision often seems patchy, see an eye doctor.',
-        tip: 'Every 20 minutes, look about 6 metres away for 20 seconds.',
+            : 'Low today. Try again in good light. If your side vision often seems patchy, see an eye doctor.');
+      }
+      if (b) {
+        headline.push(`Closed fully on ${b.complete} of ${b.reps} guided blinks${b.baseBlinks ? `, and on ${b.baseFull} of ${b.baseBlinks} normal ones` : ''}.`);
+        meaning.push(blinkMeaning(b));
+      }
+      return {
+        headline: headline.join(' '),
+        meaning: meaning.join(' '),
+        tip: b ? 'Every 20 minutes, look about 6 metres away for 20 seconds, then do three slow, full blinks: close, squeeze gently, open.'
+          : 'Every 20 minutes, look about 6 metres away for 20 seconds.',
       };
     }
     case 'ears': {

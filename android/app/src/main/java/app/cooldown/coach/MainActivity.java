@@ -48,11 +48,13 @@ public class MainActivity extends Activity {
     static final String HOME = "https://" + HOST + "/index.html";
     static final int BACKGROUND = Color.rgb(0x0e, 0x1a, 0x24);
     private static final int REQUEST_MEDIA = 7;
+    private static final int REQUEST_GUARD = 8;
 
     private FrameLayout root;
     private WebView web;
     private AssetServer assets;
     private NativeBridge bridge;
+    private GuardBridge guard;
     private PermissionRequest pendingRequest;
 
     @Override
@@ -67,11 +69,12 @@ public class MainActivity extends Activity {
 
         assets = new AssetServer(getAssets());
         bridge = new NativeBridge(this);
+        guard = new GuardBridge(this);
         root = new FrameLayout(this);
         root.setBackgroundColor(BACKGROUND);
         setContentView(root);
         createWebView();
-        web.loadUrl(HOME);
+        web.loadUrl(HOME + routeOf(getIntent()));
         hideSystemBars();
     }
 
@@ -99,6 +102,7 @@ public class MainActivity extends Activity {
 
         bridge.attach(web);
         web.addJavascriptInterface(bridge, "CooldownNative");
+        web.addJavascriptInterface(guard, "CooldownGuard");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -199,6 +203,16 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQUEST_GUARD) {
+            for (int i = 0; i < permissions.length; i++) {
+                if (results[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(permissions[i])) {
+                    if (Manifest.permission.CAMERA.equals(permissions[i])) explainBlocked(permissions[i]);
+                    else openAppSettings();
+                }
+            }
+            guardChanged();
+            return;
+        }
         if (requestCode != REQUEST_MEDIA || pendingRequest == null) return;
         PermissionRequest request = pendingRequest;
         pendingRequest = null;
@@ -220,6 +234,17 @@ public class MainActivity extends Activity {
                 .setPositiveButton(R.string.open_settings, (d, w) -> openAppSettings())
                 .setNegativeButton(R.string.not_now, null)
                 .show();
+    }
+
+    /** The Guard's setup asks for the camera or notifications from its own screen. */
+    void requestGuardPermission(String permission) {
+        if (has(permission)) guardChanged();
+        else requestPermissions(new String[]{permission}, REQUEST_GUARD);
+    }
+
+    /** Tells the Guard screen to read its state again (after a permission answer or a trip to Settings). */
+    void guardChanged() {
+        if (web != null) web.evaluateJavascript("window.__guardChanged && window.__guardChanged()", null);
     }
 
     void openAppSettings() {
@@ -308,12 +333,39 @@ public class MainActivity extends Activity {
 
     // ---------- lifecycle ----------
 
+    /**
+     * The screen an intent asks for. The Guard's notification opens the Guard. The website's "Open Cooldown" link,
+     * cooldown://connect/ABCD-2345, opens the account screen with the code filled in. Any app or page can send such a
+     * link, so only a code's own characters pass, and nothing connects until the player taps Connect.
+     */
+    private static String routeOf(Intent intent) {
+        if (intent == null) return "";
+        if ("guard".equals(intent.getStringExtra("route"))) return "#/guard";
+        if ("fit".equals(intent.getStringExtra("route"))) return "#/fit"; // a reminder was tapped
+        Uri link = Intent.ACTION_VIEW.equals(intent.getAction()) ? intent.getData() : null;
+        if (link == null || !"cooldown".equals(link.getScheme()) || !"connect".equals(link.getHost())) return "";
+        String code = link.getLastPathSegment();
+        return code != null && code.matches("[A-Z0-9]{4}-?[A-Z0-9]{4}") ? "#/account/" + code : "#/account";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String route = routeOf(intent); // only fixed text and a code's letters and digits
+        if (!route.isEmpty()) web.evaluateJavascript("location.hash = '" + route + "'", null);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         web.onResume();
         web.resumeTimers();
         hideSystemBars();
+        // The Guard needs the app on screen to start (Android's rule for the camera). If Android stopped it,
+        // opening Cooldown brings it back.
+        if (guard.shouldResume()) GuardBridge.startService(this);
+        guardChanged();
     }
 
     @Override

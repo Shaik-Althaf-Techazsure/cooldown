@@ -2,18 +2,34 @@
 
 export class Sensors {
   constructor() {
-    this.tilt = null; // degrees the screen leans back from vertical: 0 upright, 90 flat
+    // Degrees the screen leans back from vertical: 0 upright, 90 flat and facing up. A screen that faces down
+    // (held above the face, lying back) counts as 0: the neck is not bent forward to see it.
+    this.tilt = null;
     this.lux = null;
     this.hasMotion = false;
+    this.hasOrientation = false;
     this.running = false;
+    this._lean = (t) => {
+      this.tilt = this.tilt == null ? t : this.tilt + 0.15 * (t - this.tilt);
+    };
+    // Orientation tells a screen facing up from one facing down, the same way in every browser: the screen's
+    // normal points up by cos(beta) * cos(gamma).
+    this._onOrient = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      const r = Math.PI / 180;
+      const up = Math.cos(e.beta * r) * Math.cos(e.gamma * r);
+      this._lean((Math.asin(Math.max(0, Math.min(1, up))) * 180) / Math.PI);
+      this.hasOrientation = true;
+    };
     this._onMotion = (e) => {
+      this.hasMotion = true;
+      if (this.hasOrientation) return;
       const g = e.accelerationIncludingGravity;
       if (!g || g.z == null) return;
-      // Gravity along the screen's normal gives the screen's lean, whatever the orientation.
+      // Without orientation, gravity along the screen's normal gives the lean but not which way the screen
+      // faces (browsers disagree on the sign), so up and down read the same here.
       const z = Math.min(1, Math.abs(g.z) / 9.81);
-      const t = (Math.asin(z) * 180) / Math.PI;
-      this.tilt = this.tilt == null ? t : this.tilt + 0.15 * (t - this.tilt);
-      this.hasMotion = true;
+      this._lean((Math.asin(z) * 180) / Math.PI);
     };
   }
 
@@ -34,6 +50,7 @@ export class Sensors {
     if (this.running) return;
     this.running = true;
     window.addEventListener('devicemotion', this._onMotion);
+    window.addEventListener('deviceorientation', this._onOrient);
     try {
       if ('AmbientLightSensor' in window) {
         this._als = new window.AmbientLightSensor({ frequency: 1 });
@@ -49,6 +66,7 @@ export class Sensors {
   stop() {
     this.running = false;
     window.removeEventListener('devicemotion', this._onMotion);
+    window.removeEventListener('deviceorientation', this._onOrient);
     try {
       this._als?.stop();
     } catch {

@@ -33,9 +33,13 @@
 
     <!-- Onboarding -->
     <section class="screen" data-screen="welcome" aria-label="Welcome">
+      <div class="welcome-bar" id="wBar" hidden>
+        <button type="button" class="btn btn-link p-0 text-secondary" data-action="welcomeBack" aria-label="Back"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <div class="progress flex-fill" role="progressbar" aria-label="Setup" aria-valuemin="1" aria-valuemax="5" id="wProg"><div class="progress-bar"></div></div>
+      </div>
       <div class="welcome-step" data-step="1">
         <div class="hero-mark" aria-hidden="true">
-          <svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="50" fill="none" stroke="#3ccfe0" stroke-width="10"/><circle cx="60" cy="60" r="30" fill="none" stroke="#3ccfe0" stroke-width="6" opacity=".55"/><circle cx="60" cy="60" r="11" fill="#ff7a50"/></svg>
+          <svg viewBox="0 0 120 120" width="76" height="76"><circle cx="60" cy="60" r="50" fill="none" stroke="#3ccfe0" stroke-width="10"/><circle cx="60" cy="60" r="30" fill="none" stroke="#3ccfe0" stroke-width="6" opacity=".55"/><circle cx="60" cy="60" r="11" fill="#ff7a50"/></svg>
         </div>
         <h1 class="display-title text-center">Cooldown</h1>
         <p class="lead text-center text-secondary">iQOO cools the phone.<br>Cooldown cools the player.</p>
@@ -45,23 +49,34 @@
           <li><i class="bi bi-battery-charging" aria-hidden="true"></i><div><b>A battery for you, not just the phone</b><span>It drains when you strain and recharges when you rest. Earn XP and badges for healthy play.</span></div></li>
           <li><i class="bi bi-chat-square-text" aria-hidden="true"></i><div><b>A coach in your language</b><span>Session reports in English, हिन्दी or Hinglish.</span></div></li>
         </ul>
-        <button type="button" class="btn btn-primary btn-lg w-100" data-action="welcomeNext">Get started</button>
+        <button type="button" class="btn btn-primary btn-lg w-100" data-action="welcomeNext">Show me how it works</button>
+        <p class="tiny text-secondary text-center mt-2">About two minutes: a short guide, your account, then the camera.</p>
       </div>
 
-      <div class="welcome-step" data-step="2" hidden>
+      <div class="welcome-step" data-step="2" id="wGuide" hidden></div>
+
+      <div class="welcome-step" data-step="3" hidden>
         <div class="icon-badge" aria-hidden="true"><i class="bi bi-shield-lock"></i></div>
-        <h1 class="h2 text-center">Everything stays on this phone</h1>
+        <h1 class="h2 text-center">Your camera stays private</h1>
         <ul class="check-list list-unstyled">
           <li><i class="bi bi-camera-video-off" aria-hidden="true"></i><span>Camera frames are read in memory and dropped. <b>No photo or video is ever stored or sent.</b></span></li>
           <li><i class="bi bi-lock" aria-hidden="true"></i><span>Only numbers are saved, such as blinks a minute, and they are encrypted on the phone.</span></li>
-          <li><i class="bi bi-cloud-slash" aria-hidden="true"></i><span data-app-text="No account and no cloud. Cooldown works offline.">No account and no cloud. After the first load, Cooldown works offline.</span></li>
+          <li><i class="bi bi-cloud-slash" aria-hidden="true"></i><span data-app-text="Everything stays on this phone unless you connect an account. Then only your check-up numbers and answers are saved online.">Everything stays in this browser unless you connect an account. Then only your check-up numbers and answers are saved online.</span></li>
           <li><i class="bi bi-trash3" aria-hidden="true"></i><span>Delete everything at any time in Settings.</span></li>
           <li><i class="bi bi-heart-pulse" aria-hidden="true"></i><span>Cooldown is a wellness coach, not a medical device. It doesn't diagnose anything.</span></li>
         </ul>
         <button type="button" class="btn btn-primary btn-lg w-100" data-action="welcomeNext">I understand</button>
       </div>
 
-      <div class="welcome-step" data-step="3" hidden>
+      <div class="welcome-step" data-step="4" hidden>
+        <div class="icon-badge" aria-hidden="true"><i class="bi bi-cloud-check"></i></div>
+        <h1 class="h2 text-center">Connect your account</h1>
+        <p class="text-secondary text-center">Save your check-ups online and share them with a doctor you choose.</p>
+        <div id="wConnect"></div>
+        <button type="button" class="btn btn-link w-100 mt-2 text-secondary" data-action="welcomeNext">Not now, keep everything on this phone</button>
+      </div>
+
+      <div class="welcome-step" data-step="5" hidden>
         <div class="icon-badge" aria-hidden="true"><i class="bi bi-person-circle"></i></div>
         <h1 class="h2 text-center">Set up your coach</h1>
         <div class="mb-3">
@@ -132,6 +147,8 @@
         <a href="#/me" class="level-chip" id="homeLevel" aria-label="Your level"></a>
       </div>
 
+      <div class="card mb-2" id="homeStart" hidden></div>
+
       <div class="card hero-bat" id="homeBatCard">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start gap-2">
@@ -179,6 +196,38 @@
         </div>
       </a>
 
+      <a href="#/lab" class="card card-link lab-home mt-2">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-person-arms-up" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">AI Lab · new</div><div class="fw-semibold">See your live 3D twin</div><div class="small">Or read your pulse with the camera</div></div>
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <a href="#/fit" class="card card-link mt-2" id="homeFit">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-person-standing" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">Posture coach</div><div class="fw-semibold fit-teaser-text"></div><div class="small text-secondary fit-teaser-sub"></div></div>
+          <i class="bi bi-chevron-right text-secondary" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <a href="#/guard" class="card card-link mt-2" id="homeGuard">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">Guard</div><div class="fw-semibold guard-home-text"></div><div class="small text-secondary guard-home-sub"></div></div>
+          <i class="bi bi-chevron-right text-secondary" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <a href="#/checkup" class="card card-link mt-2" id="homeCheckup">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">Health check-up</div><div class="fw-semibold checkup-teaser-text"></div><div class="small text-secondary checkup-teaser-sub"></div></div>
+          <i class="bi bi-chevron-right text-secondary" aria-hidden="true"></i>
+        </div>
+      </a>
+
       <div class="d-flex justify-content-between align-items-baseline">
         <h2 class="section-title">Badges <span class="text-secondary" id="homeBadgeCount"></span></h2>
         <a href="#/me" class="small">See all</a>
@@ -195,6 +244,11 @@
         </div>
       </div>
       <p class="privacy-line"><i class="bi bi-shield-check" aria-hidden="true"></i> On-device · 0 camera frames stored · numbers encrypted</p>
+    </section>
+
+    <!-- Guard: watches the player's chosen apps and games (Android app) -->
+    <section class="screen" data-screen="guard" aria-label="Guard">
+      <div id="guardBody"></div>
     </section>
 
     <!-- Me: level, XP, badges, and the way into settings -->
@@ -218,6 +272,9 @@
       <div class="card"><ul class="list-group list-group-flush small" id="meXpRules"></ul></div>
       <h2 class="section-title">More</h2>
       <div class="list-group">
+        <a href="#/account" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-cloud-check text-info fs-5" aria-hidden="true"></i><span class="flex-fill" id="meAccount">Connect my account</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <a href="#/guide" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-question-circle text-info fs-5" aria-hidden="true"></i><span class="flex-fill">How to use Cooldown</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <a href="#/checkup" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-clipboard2-pulse text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Health check-up</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         <a href="#/settings" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-gear text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Settings</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         <a href="#/calibrate" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-bullseye text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Calibrate again</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         <a href="#/proof" class="list-group-item list-group-item-action d-flex align-items-center gap-3"><i class="bi bi-speedometer2 text-info fs-5" aria-hidden="true"></i><span class="flex-fill">Frame-rate test</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
@@ -294,12 +351,30 @@
             <div class="fw-semibold" id="bodyLabel"></div>
             <div class="small text-secondary" id="bodySub"></div>
           </div>
-          <button type="button" class="btn btn-primary btn-lg w-100 play-cta body-cta" data-action="bodyCheck"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> Start Body Check<small>6 body parts · 7 games · about 4 minutes</small></button>
+          <button type="button" class="btn btn-primary btn-lg w-100 play-cta body-cta" data-action="bodyCheck"><i class="bi bi-heart-pulse-fill" aria-hidden="true"></i> Start Body Check<small>6 body parts · 8 games · about 5 minutes</small></button>
           <a href="#/body" class="d-block text-center small mt-2" id="bodyLastLink" hidden>Open the last report <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         </div>
       </div>
+      <a href="#/lab" class="card card-link lab-home mt-2">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-person-arms-up" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">AI Lab · new</div><div class="fw-semibold">See your live 3D twin</div><div class="small">Or read your pulse with the camera</div></div>
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <a href="#/fit" class="card card-link mt-2">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-person-standing" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">Posture coach</div><div class="fw-semibold fit-teaser-text"></div><div class="small text-secondary fit-teaser-sub"></div></div>
+          <i class="bi bi-chevron-right text-secondary" aria-hidden="true"></i>
+        </div>
+      </a>
       <div class="mt-2" id="bodyDaily"></div>
-      <h2 class="section-title">Games</h2>
+      <h2 class="section-title">Hands-free games</h2>
+      <p class="small text-secondary mb-2">Play without touching the screen: aim with two fingers, steer with your eyes, blow up a balloon.</p>
+      <div class="game-grid three" id="bodyFree"></div>
+      <h2 class="section-title">Body Check games</h2>
       <div class="game-grid" id="bodyGames"></div>
       <h2 class="section-title">Body score over time</h2>
       <div class="card"><div class="card-body" id="bodyTrend"></div></div>
@@ -313,11 +388,40 @@
     </section>
 
     <!-- Reports -->
+    <section class="screen" data-screen="fit" aria-label="Posture coach">
+      <div id="fitRoot"></div>
+    </section>
+
+    <section class="screen" data-screen="lab" aria-label="AI Lab">
+      <div id="labRoot"></div>
+    </section>
+
     <section class="screen" data-screen="reports" aria-label="Reports">
       <h1 class="h3">Reports</h1>
+      <a href="#/checkup" class="card card-link mb-2" id="reportsCheckup">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="guard-home-icon"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i></div>
+          <div class="min-w-0 flex-fill"><div class="eyebrow">Health check-up</div><div class="fw-semibold checkup-teaser-text"></div><div class="small text-secondary checkup-teaser-sub"></div></div>
+          <i class="bi bi-chevron-right text-secondary" aria-hidden="true"></i>
+        </div>
+      </a>
       <div id="weekly"></div>
       <h2 class="section-title">Sessions</h2>
       <div id="sessionList" class="d-grid gap-2"></div>
+    </section>
+
+    <!-- Weekly health check-up, and sharing it with a doctor -->
+    <section class="screen" data-screen="checkup" aria-label="Health check-up">
+      <div id="checkupRoot"></div>
+    </section>
+
+    <!-- The Cooldown Care account, and the guide again (from Me) -->
+    <section class="screen" data-screen="account" aria-label="My account">
+      <a href="#/me" class="back-link"><i class="bi bi-chevron-left" aria-hidden="true"></i> Me</a>
+      <div id="accountRoot"></div>
+    </section>
+    <section class="screen" data-screen="guide" aria-label="How to use Cooldown">
+      <div id="guideRoot"></div>
     </section>
 
     <!-- One report -->
@@ -454,6 +558,7 @@
     <a href="#/home" data-tab="home"><i class="bi bi-house" aria-hidden="true"></i><span>Home</span></a>
     <a href="#/play" data-tab="play"><i class="bi bi-controller" aria-hidden="true"></i><span>Play</span></a>
     <a href="#/body" data-tab="body"><i class="bi bi-heart-pulse" aria-hidden="true"></i><span>Body</span></a>
+    <a href="#/guard" data-tab="guard"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Guard</span></a>
     <a href="#/reports" data-tab="reports"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Reports</span></a>
     <a href="#/me" data-tab="me"><i class="bi bi-person-circle" aria-hidden="true"></i><span>Me</span></a>
   </nav>
@@ -548,6 +653,23 @@
   <div class="arc-stage" id="arcStage"></div>
   <div class="arc-panel" id="arcPanel" hidden></div>
   <div class="arc-count" id="arcCount" hidden aria-live="assertive"></div>
+</div>
+<!-- The posture coach's camera check and guided workout -->
+<div id="fitView" class="arcade" hidden>
+  <div class="arc-top">
+    <button type="button" class="arc-btn" data-action="fitQuit" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="arc-title"><span class="arc-organ"><i class="bi bi-person-standing" aria-hidden="true"></i> Posture coach</span><b class="fit-title"></b></div>
+  </div>
+  <div class="arc-steps fit-steps"></div>
+  <div class="fit-stage"></div>
+</div>
+<!-- The AI Lab: the live 3D twin and the camera pulse check -->
+<div id="labView" class="arcade" hidden>
+  <div class="arc-top">
+    <button type="button" class="arc-btn" data-action="labQuit" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="arc-title"><span class="arc-organ"></span><b class="lab-title"></b></div>
+  </div>
+  <div class="lab-stage"></div>
 </div>
 <canvas id="arcFx" class="arc-fx" aria-hidden="true"></canvas>
 

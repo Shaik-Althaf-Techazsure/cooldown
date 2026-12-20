@@ -31,7 +31,7 @@ def main(site: Path) -> None:
         if not (site / local).is_file():
             sys.exit(f'{local} is missing: run scripts/vendor.sh first')
         html = html.replace(remote, local)
-    for needed in ('vendor/face_landmarker.task', 'vendor/tasks-vision/vision_bundle.mjs'):
+    for needed in ('vendor/face_landmarker.task', 'vendor/hand_landmarker.task', 'vendor/pose_landmarker_full.task', 'vendor/tasks-vision/vision_bundle.mjs'):
         if not (site / needed).is_file():
             sys.exit(f'{needed} is missing: run scripts/vendor.sh first')
 
@@ -44,7 +44,7 @@ def main(site: Path) -> None:
     if remote:
         sys.exit(f'index.html still loads from the internet: {remote}')
     page.write_text(html, encoding='utf-8')
-    print(f'{page}: every library, font and the face model now load from vendor/')
+    print(f'{page}: every library, font and the camera models now load from vendor/')
 
 
 if __name__ == '__main__':

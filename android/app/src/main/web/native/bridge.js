@@ -176,9 +176,11 @@
       return 'handled';
     }
     if (shown('#arcadeView')) return press('#arcadeView [data-action="arcQuit"]');
+    if (shown('#fitView')) return press('#fitView [data-action="fitQuit"]');
     if (shown('#pvtView')) return press('#pvtView [data-action="pvtCancel"]');
     if (shown('#cooldownView')) return 'hint';
     if (shown('#playView')) return press('#playView [data-action="exitPlay"]');
+    if (window.__welcomeBack?.()) return 'handled';
     const screen = location.hash.replace(/^#\/?/, '').split('/')[0];
     return !screen || screen === 'home' || screen === 'welcome' ? 'exit' : 'route';
   };

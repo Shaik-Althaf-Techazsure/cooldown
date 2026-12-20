@@ -1,0 +1,101 @@
+{
+ "version": "survey-eye-v1",
+ "minAuc": 0.7,
+ "eye": {
+  "outcome": "CVS-Q >= 6",
+  "feature": "screen hours a day",
+  "n": 100,
+  "positives": 63,
+  "hoursRange": [
+   4.0,
+   18.0
+  ],
+  "cvAuc": 0.755,
+  "auc": 0.767,
+  "auc95": [
+   0.667,
+   0.86
+  ],
+  "cvAucRange": [
+   0.745,
+   0.764
+  ],
+  "ruleAuc": 0.736,
+  "modelMinusRule95": [
+   -0.005,
+   0.072
+  ],
+  "brier": 0.192,
+  "brierBaseRate": 0.233,
+  "calibration": [
+   {
+    "n": 25,
+    "predicted": 0.403,
+    "observed": 0.28
+   },
+   {
+    "n": 25,
+    "predicted": 0.521,
+    "observed": 0.72
+   },
+   {
+    "n": 25,
+    "predicted": 0.711,
+    "observed": 0.72
+   },
+   {
+    "n": 25,
+    "predicted": 0.886,
+    "observed": 0.8
+   }
+  ],
+  "severityCheck": {
+   "outcome": "CVS-Q >= 12 among other people who all had CVS-Q >= 5",
+   "n": 283,
+   "excludedAsPossiblySamePeople": 87,
+   "positives": 192,
+   "auc": 0.804,
+   "auc95": [
+    0.746,
+    0.864
+   ]
+  },
+  "used": true
+ },
+ "neck": {
+  "outcome": "NDI >= 15 of 50",
+  "n": 400,
+  "positives": 121,
+  "models": {
+   "hours of use": {
+    "cvAuc": 0.582,
+    "auc95": [
+     0.501,
+     0.627
+    ]
+   },
+   "measured neck angles": {
+    "cvAuc": 0.528,
+    "auc95": [
+     0.468,
+     0.592
+    ]
+   },
+   "hours, angles, age, gender, BMI": {
+    "cvAuc": 0.582,
+    "auc95": [
+     0.522,
+     0.643
+    ]
+   },
+   "all, with phone-dependence score": {
+    "cvAuc": 0.598,
+    "auc95": [
+     0.538,
+     0.661
+    ]
+   }
+  },
+  "used": false
+ }
+}

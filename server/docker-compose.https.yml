@@ -1,0 +1,14 @@
+# Added by deploy.sh on a server whose web ports are free: Caddy gets a certificate for SITE and renews it.
+services:
+  caddy:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${SITE:?set SITE in .env} --to api:8000
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    restart: unless-stopped
+volumes:
+  caddy-data:

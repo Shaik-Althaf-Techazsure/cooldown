@@ -146,12 +146,15 @@ export default async function breathBalloon(ctx) {
   const mid = lin.filter((p) => p.t > start + 500 && p.t < lastVoiced - 500).map((p) => p.v);
   const steadyCv = mid.length > 10 ? sd(mid) / mean(mid) : null;
 
-  if (start == null) say('We didn’t hear you. Check the microphone, or move somewhere quieter.');
-  else {
-    say(seconds >= 15 ? 'What a breath!' : 'Nice. Breathe normally now.');
-    ctx.sfx.win();
-    floatG.classList.add('away');
+  // Hearing nothing says nothing about the player's breath, so it gets no score.
+  if (start == null) {
+    throw new Error(floor < -100
+      ? 'The microphone is silent. Another app, such as a screen recorder, may be using it. Close it and try again.'
+      : 'We didn’t hear you. Move somewhere quieter, hold the phone closer and try again.');
   }
+  say(seconds >= 15 ? 'What a breath!' : 'Nice. Breathe normally now.');
+  ctx.sfx.win();
+  floatG.classList.add('away');
   ctx.hud(`<span>${seconds.toFixed(1)} s</span>`);
   timeEl.textContent = seconds.toFixed(1);
   await ctx.wait(1500);

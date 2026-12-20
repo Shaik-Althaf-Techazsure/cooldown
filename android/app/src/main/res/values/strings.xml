@@ -6,6 +6,7 @@
     <string name="camera_blocked_body">Cooldown needs the front camera to see blinks, distance and neck angle. Frames stay in memory and are never saved. Turn the camera on in Settings → Permissions.</string>
     <string name="mic_blocked_title">Microphone is turned off for Cooldown</string>
     <string name="mic_blocked_body">Breath Balloon listens to how long you can hold an “aaah”. Nothing is recorded. Turn the microphone on in Settings → Permissions.</string>
+    <string name="reminders">Posture coach reminders</string>
     <string name="open_settings">Open Settings</string>
     <string name="not_now">Not now</string>
     <string name="no_browser">No browser found to open this link.</string>

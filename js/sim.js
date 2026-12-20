@@ -25,7 +25,11 @@ export class SimVision {
     this._nextBlink = 3500;
     this._taskT0 = 0;
     this.poseTarget = null; // { yaw, pitch }: the head eases towards it (used by the Head Pilot game)
+    this.eyeScript = null; // (t) => eye-closure score: stand-in eyelids (used by the Blink Coach game)
     this._pose = null;
+    this.gazeTarget = null; // { x, y } in degrees: stand-in eyes (used by the Eye Snake game)
+    this._gaze = { x: 0, y: 0 };
+    this.mouthTarget = null; // 'in' or 'blow': a stand-in mouth (used by the Blow Up game)
   }
 
   on(fn) {
@@ -82,7 +86,7 @@ export class SimVision {
       this._nextBlink = (60000 / rate) * (0.6 + Math.random() * 0.8);
     }
     const s = { t, face: true, simulated: true };
-    s.blink = t - this._blinkAt < 230 ? 0.86 : 0.08 + Math.random() * 0.05;
+    s.blink = this.eyeScript ? this.eyeScript(t) : t - this._blinkAt < 230 ? 0.86 : 0.08 + Math.random() * 0.05;
     s.distanceCm = 40 - 15 * f + noise(1.5);
     s.irisPx = 24 * (40 / s.distanceCm);
     s.pitch = 4 + 22 * f + noise(2);
@@ -109,6 +113,16 @@ export class SimVision {
       s.yaw = p.yaw + noise(1.2);
       s.pitch = p.pitch + noise(1.2);
     } else this._pose = null;
+
+    const look = this.gazeTarget || { x: 0, y: 0 };
+    const kg = Math.min(1, dt * 18);
+    this._gaze.x += (look.x - this._gaze.x) * kg;
+    this._gaze.y += (look.y - this._gaze.y) * kg;
+    // Eyes that stay on the target while the head wobbles, as real ones do.
+    s.gaze = { x: this._gaze.x + 0.9 * s.yaw + noise(1), y: this._gaze.y - 0.65 * s.pitch + noise(1) };
+    s.mouth = this.mouthTarget === 'blow' ? { width: 0.38 + noise(0.02), open: 0.04, pucker: 0.75 + noise(0.1) }
+      : this.mouthTarget === 'in' ? { width: 0.52, open: 0.2 + noise(0.02), pucker: 0.1 }
+        : { width: 0.55 + noise(0.02), open: 0.01, pucker: 0.08 };
 
     this.last = s;
     this.stats.frames++;
@@ -152,6 +166,12 @@ export class SimVision {
         ctx.arc(ex, ey, rx * 0.08, 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+    if (s.mouth && this.mouthTarget) {
+      ctx.strokeStyle = '#ffc35a';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + ry * 0.5, rx * 0.7 * s.mouth.width, rx * (0.06 + 1.2 * s.mouth.open), 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
     if (mesh) {
       drawVisionHud(ctx, W, H, { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry }, s, {

@@ -27,10 +27,17 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Native features for the page, as window.CooldownNative. Android's WebView has no voice, share sheet, file
@@ -44,6 +51,7 @@ final class NativeBridge {
     private TextToSpeech tts;
     private boolean ttsReady;
     private String[] pendingSpeech; // text, language tag, rate, utterance id: said once the voice engine is ready
+    private final ExecutorService net = Executors.newFixedThreadPool(2); // a slow AI answer does not hold up the rest
 
     NativeBridge(MainActivity activity) {
         this.activity = activity;
@@ -192,6 +200,109 @@ final class NativeBridge {
             if (web != null) web.evaluateJavascript("window.__cooldownTtsEvent && window.__cooldownTtsEvent("
                     + JSONObject.quote(id) + "," + JSONObject.quote(type) + ")", null);
         });
+    }
+
+    // ---------- Cooldown Care (the doctor-sharing server) ----------
+
+    /**
+     * One request to a Cooldown Care server, for the account, check-up and posture coach screens. The page is served from
+     * a secure origin that may not call a plain-HTTP demo server, so the request goes from here. Only Cooldown Care API
+     * paths are allowed, over HTTPS, or plain HTTP to this phone itself (a laptop server reached through adb reverse).
+     * The answer comes back through window.__cooldownHttp(id, status, body); status 0 means no connection.
+     */
+    @JavascriptInterface
+    public void careRequest(String id, String method, String url, String token, String body) {
+        boolean ok = careUrlAllowed(url) && method.matches("GET|POST|PATCH|DELETE");
+        request("window.__cooldownHttp", id, ok, method, url, token, body);
+    }
+
+    /**
+     * Asks an AI service for a posture plan with the player's own key, which the page keeps encrypted. The service does
+     * not let web pages call it, so the request goes from here: HTTPS only, and only to the Anthropic Messages path.
+     * The answer comes back through window.__cooldownAiDone(id, status, body).
+     */
+    @JavascriptInterface
+    public void aiRequest(String id, String url, String key, String body) {
+        request("window.__cooldownAiDone", id, aiUrlAllowed(url), "POST", url, key, body);
+    }
+
+    private void request(String callback, String id, boolean allowed, String method, String url, String token, String body) {
+        net.execute(() -> {
+            int status = 0;
+            String text = "";
+            HttpURLConnection c = null;
+            try {
+                if (!allowed) throw new IOException("Address not allowed");
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setInstanceFollowRedirects(false); // a redirect would carry the token or key to another address
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(125000); // an AI can think for a while, and a free host can take a minute to wake up
+                c.setRequestMethod(method);
+                c.setRequestProperty("Accept", "application/json");
+                c.setRequestProperty("User-Agent", "api-client/1.0");
+                if (token != null && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
+                if (url.endsWith("/v1/messages")) c.setRequestProperty("anthropic-version", "2023-06-01");
+                if (body != null && !body.isEmpty()) {
+                    byte[] b = body.getBytes(StandardCharsets.UTF_8);
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setFixedLengthStreamingMode(b.length);
+                    try (OutputStream o = c.getOutputStream()) { o.write(b); }
+                }
+                status = c.getResponseCode();
+                InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in != null) {
+                    try (InputStream i = in) {
+                        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                        byte[] chunk = new byte[8192];
+                        int n;
+                        while ((n = i.read(chunk)) > 0 && buf.size() < 1_000_000) buf.write(chunk, 0, n);
+                        text = buf.toString("UTF-8");
+                    }
+                }
+            } catch (Exception e) {
+                status = 0;
+                text = ""; // the page says it in its own words
+                Log.w("CooldownCare", "request failed: " + e.getClass().getSimpleName());
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            final String js = callback + " && " + callback + "(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")";
+            main.post(() -> { if (web != null) web.evaluateJavascript(js, null); });
+        });
+    }
+
+    static boolean aiUrlAllowed(String url) {
+        Uri u = Uri.parse(String.valueOf(url));
+        String path = u.getPath();
+        return "https".equals(u.getScheme()) && u.getHost() != null && u.getUserInfo() == null && u.getQuery() == null
+                && path != null && path.endsWith("/v1/messages") && !path.contains("..");
+    }
+
+    // ---------- reminders ----------
+
+    /** Replaces the posture coach's daily reminders (see Reminders). An empty list turns them all off. */
+    @JavascriptInterface
+    public void setReminders(String json) {
+        try {
+            Reminders.set(activity.getApplicationContext(), json);
+        } catch (JSONException | RuntimeException e) {
+            Log.w(MainActivity.TAG, "setReminders", e);
+        }
+    }
+
+    static boolean careUrlAllowed(String url) {
+        Uri u;
+        try {
+            u = Uri.parse(url);
+        } catch (Exception e) {
+            return false;
+        }
+        String host = u.getHost();
+        String path = u.getPath();
+        if (host == null || path == null || !path.startsWith("/api/v1/") || path.contains("..") || u.getUserInfo() != null) return false;
+        if ("https".equals(u.getScheme())) return true;
+        return "http".equals(u.getScheme()) && (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("10.0.2.2"));
     }
 
     // ---------- share and save ----------
